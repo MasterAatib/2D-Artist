@@ -2,10 +2,14 @@
 
 A pixel art and texture editor for Minecraft Bedrock add-ons and other game art. Layers, editable text, a selection you paint, tiling preview and a gallery of all your drawings. It runs in your browser, works offline after the first visit, and never uploads your pictures.
 
-**[Home page](https://masteraatib.github.io/2D-Artist/)**
-**[Open the editor](https://masteraatib.github.io/2D-Artist/tool.html)** (mouse, keyboard or pen tablet) · 
-**[Touch version](https://masteraatib.github.io/2D-Artist/touch.html)** (phones and tablets) · 
-**[Download for Windows](https://github.com/MasterAatib/2D-Artist/releases/latest/download/2D-Artist-win64.zip)** · 
+- **[Home page](https://masteraatib.github.io/2D-Artist/)**
+
+- **[Open the editor](https://masteraatib.github.io/2D-Artist/tool.html)** (mouse, keyboard or pen tablet) ·
+
+- **[Touch version](https://masteraatib.github.io/2D-Artist/touch.html)** (phones and tablets) ·
+
+   
+- **[Download for Windows](https://github.com/MasterAatib/2D-Artist/releases/latest/download/2D-Artist-win64.zip)** · 
 
 ![The 2D Artist editor with a 32 by 32 stone texture, the 3 by 3 tiling preview open, and a layer list](assets/shot-editor.png)
 
