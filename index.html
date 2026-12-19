@@ -171,6 +171,7 @@ details p { margin: 0 0 16px; color: var(--muted); }
     <a href="#features">Features</a>
     <a href="#get">Get it</a>
     <a href="#faq">Questions</a>
+    <a href="touch.html">Touch version</a>
     <a class="btn small" href="tool.html">Open the editor</a>
   </nav>
 </header>
@@ -181,7 +182,8 @@ details p { margin: 0 0 16px; color: var(--muted); }
       <h1 id="h1"><span>Paint a tile.</span> <span>Watch it repeat.</span></h1>
       <p class="lede">2D Artist is a pixel art and texture editor for Minecraft Bedrock add-ons and other game art. It runs in your browser, works offline after your first visit, and never uploads your pictures.</p>
       <div class="actions">
-        <a class="btn" href="tool.html">Open the editor</a>
+        <a class="btn" id="heroDesk" href="tool.html">Open the editor</a>
+        <a class="btn plain" id="heroTouch" href="touch.html">Touch version for phones and tablets</a>
         <button class="btn plain" id="installBtn" type="button" hidden>Install as an app</button>
         <a class="btn plain" id="getLink" href="#get">Other ways to get it</a>
       </div>
@@ -281,8 +283,9 @@ details p { margin: 0 0 16px; color: var(--muted); }
       <div class="ways">
         <div class="way">
           <h3>In your browser</h3>
-          <p>Nothing to install. Works in current Chrome, Edge, Firefox and Safari, on a computer or a tablet.</p>
+          <p>Nothing to install. Works in current Chrome, Edge, Firefox and Safari. Use the editor with a mouse and keyboard, or the touch version on a phone or tablet.</p>
           <a class="btn" href="tool.html">Open the editor</a>
+          <a class="btn plain" href="touch.html">Touch version</a>
         </div>
         <div class="way">
           <h3>Installed as an app</h3>
@@ -321,7 +324,7 @@ details p { margin: 0 0 16px; color: var(--muted); }
       </details>
       <details>
         <summary>Does it work on a phone or tablet?</summary>
-        <p>The layout adapts to narrow screens and has a Panels button for the side panels. Touch and stylus drawing work, though pixel work is easier with a mouse or a pen tablet.</p>
+        <p>Yes, with the touch version, which has its own screen made for fingers. One finger does what a click does: draw, fill, pick a color, select, move. Two fingers move, zoom and rotate the canvas, a quick tap with two fingers is Undo and a quick tap with three is Redo. Brush size and opacity are sliders on the edge of the screen. With a stylus, the pen draws and your fingers keep moving the canvas. Drawings made in the touch version and in the editor share one gallery on the same device and browser.</p>
       </details>
       <details class="js-issues-q" hidden>
         <summary>Found a bug or want a feature?</summary>
@@ -335,6 +338,7 @@ details p { margin: 0 0 16px; color: var(--muted); }
   <div class="wrap">
     <nav aria-label="Footer">
       <a href="tool.html">Open the editor</a>
+      <a href="touch.html">Touch version</a>
       <a class="js-repo" href="#" hidden>Source on GitHub</a>
       <a class="js-releases" href="#" hidden>Windows downloads</a>
     </nav>
@@ -357,7 +361,7 @@ var REPO = '';
   var base = 'https://github.com/' + repo;
   function set(sel, href) { document.querySelectorAll(sel).forEach(function (a) { a.href = href; a.hidden = false; }); }
   set('.js-repo', base); set('.js-releases', base + '/releases'); set('.js-issues', base + '/issues');
-  set('.js-win', base + '/releases/download/V1.0.0/2D.Artist.App.V-1.zip');
+  set('.js-win', base + '/releases/latest/download/2D-Artist-win64.zip');
   document.querySelectorAll('.js-issues-q').forEach(function (d) { d.hidden = false; });
 })();
 
@@ -465,6 +469,15 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
       for (; step <= s; step++) for (var y = 0; y < N; y++) { var x = step - y; if (x >= 0 && x < N && cells[y * N + x] === null) cells[y * N + x] = full[y * N + x]; }
       draw(); if (step < total) requestAnimationFrame(tick);
     })(t0);
+  }
+})();
+</script>
+<script>
+/* on a touch screen, the touch version is the main button */
+(function () {
+  if (window.matchMedia && matchMedia('(pointer: coarse)').matches) {
+    var t = document.getElementById('heroTouch'), d = document.getElementById('heroDesk');
+    if (t && d) { t.className = 'btn'; d.className = 'btn plain'; t.parentNode.insertBefore(t, d); }
   }
 })();
 </script>
