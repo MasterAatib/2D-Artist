@@ -4,13 +4,32 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>2D Artist: pixel art and texture editor</title>
-<meta name="description" content="2D Artist is a pixel art and texture editor for Minecraft Bedrock add-ons and other game art. Layers, editable text, a selection layer, eleven brushes and tiling preview. Runs in your browser, works offline, never uploads your pictures.">
+<meta name="description" content="2D Artist is a pixel art and texture editor for Minecraft Bedrock add-ons and other game art. Layers, editable text, a selection layer, eleven brushes, tiling preview and a gallery of all your drawings. Use it in your browser, on a phone or tablet, or as a Windows app. Works offline and never uploads your pictures.">
+<link rel="canonical" href="https://masteraatib.github.io/2D-Artist/">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#1b1e27">
+
+<!-- Share preview (Open Graph and Twitter card).
+     To finish it, add a picture that is 1200 x 630 px at assets/og-image.png.
+     Until that file exists, shared links show the text below without a picture.
+     If the site moves to its own domain, change the address in og:url, og:image, twitter:image and canonical above. -->
 <meta property="og:type" content="website">
+<meta property="og:site_name" content="2D Artist">
+<meta property="og:locale" content="en_US">
+<meta property="og:url" content="https://masteraatib.github.io/2D-Artist/">
 <meta property="og:title" content="2D Artist: pixel art and texture editor">
-<meta property="og:description" content="Paint pixel art and game textures in your browser. Layers, editable text, a selection layer, tiling preview. Works offline.">
-<meta name="twitter:card" content="summary">
+<meta property="og:description" content="Paint pixel art and Minecraft Bedrock textures with layers, a selection layer and tiling preview. Use it in your browser, on a phone or tablet, or download the Windows app. Works offline.">
+<meta property="og:image" content="https://masteraatib.github.io/2D-Artist/assets/og-image.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="2D Artist showing a stone texture being painted next to its 3 by 3 tiling preview.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="2D Artist: pixel art and texture editor">
+<meta name="twitter:description" content="Paint pixel art and Minecraft Bedrock textures with layers, a selection layer and tiling preview. Browser, phone, tablet or Windows app. Works offline.">
+<meta name="twitter:image" content="https://masteraatib.github.io/2D-Artist/assets/og-image.png">
+<meta name="twitter:image:alt" content="2D Artist showing a stone texture being painted next to its 3 by 3 tiling preview.">
+
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="2D Artist">
@@ -26,6 +45,7 @@
   --ink: #1b1e27;
   --muted: #535a6e;
   --rule: #ccd2e0;
+  --key: #ffffff;
   --accent: #4a63c9;
   --accent-ink: #ffffff;
   --accent-shade: #2f438f;
@@ -37,6 +57,7 @@
   --focus: #1b1e27;
   --head: "Pixelify Sans", "Segoe UI", system-ui, sans-serif;
   --body: system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, "Cascadia Mono", Consolas, "SF Mono", Menlo, monospace;
   --gutter: max(16px, 4vw);
   color-scheme: light;
 }
@@ -46,6 +67,7 @@
     --ink: #e8ebf5;
     --muted: #a2a9bd;
     --rule: #2b3040;
+    --key: #1d212c;
     --accent: #7f9cff;
     --accent-ink: #0e1222;
     --accent-shade: #4a63c9;
@@ -66,6 +88,7 @@ a { color: inherit; }
 .wrap { width: min(1120px, 100%); margin-inline: auto; padding-inline: var(--gutter); }
 .skip { position: absolute; left: 12px; top: -60px; background: var(--ink); color: var(--bg); padding: 8px 12px; z-index: 10; }
 .skip:focus { top: 12px; }
+[id] { scroll-margin-top: 20px; }
 
 /* header */
 .top { display: flex; align-items: center; gap: 24px; padding-block: 18px; }
@@ -83,6 +106,7 @@ a { color: inherit; }
 .btn.plain:hover { box-shadow: inset 0 0 0 2px var(--ink); filter: none; }
 .btn.small { min-height: 38px; padding: 6px 16px; font-size: .95rem; }
 .btn[hidden] { display: none; }
+.btnrow { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 18px; }
 
 /* hero */
 .hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); gap: clamp(28px, 5vw, 72px); align-items: center; padding-block: clamp(28px, 6vw, 72px) clamp(40px, 7vw, 88px); }
@@ -121,17 +145,78 @@ h3 { margin: 0 0 8px; font: 650 1.05rem/1.3 var(--body); }
 .row.flip .copy { order: 2; }
 .row + .row { margin-top: clamp(48px, 8vw, 88px); }
 .shot.narrow { max-width: 520px; }
+.phones { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(10px, 2vw, 22px); }
+.phones img { border-radius: 16px; }
 
 .groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 clamp(28px, 5vw, 64px); margin-top: 28px; }
 .group { padding-block: 22px; border-top: 1px solid var(--rule); }
 .group p { margin: 0; }
 
+/* how to use: each guide has its heading on the left and its steps on the right */
+.guide { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: clamp(24px, 5vw, 64px); padding-block: clamp(30px, 5vw, 52px); border-top: 1px solid var(--rule); }
+.guide:first-of-type { margin-top: 28px; }
+.ghead { align-self: start; position: sticky; top: 24px; }
+.ghead h3 { font: 600 clamp(1.45rem, 2.4vw, 1.9rem)/1.15 var(--head); margin-bottom: 12px; text-wrap: balance; }
+.ghead p { color: var(--muted); font-size: .98rem; }
+.ghead .btn { margin-top: 6px; }
+.steps { list-style: none; counter-reset: step; margin: 0; padding: 0; max-width: 44em; }
+.steps > li { counter-increment: step; position: relative; margin: 0; padding: 0 0 22px 56px; }
+.steps > li::before { content: counter(step); position: absolute; left: 0; top: -2px; width: 36px; height: 36px; display: grid; place-items: center; background: var(--accent); color: var(--accent-ink); border-radius: 4px; box-shadow: 0 3px 0 var(--accent-shade); font: 600 1.15rem/1 var(--head); }
+.steps > li::after { content: ""; position: absolute; left: 17px; top: 42px; bottom: 6px; width: 2px; background: var(--rule); }
+.steps > li:last-child { padding-bottom: 0; }
+.steps > li:last-child::after { display: none; }
+.steps strong { font-weight: 650; }
+.steps .sub { display: block; margin-top: 6px; font-size: .95rem; color: var(--muted); }
+.stepacts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+.steps .sub a { text-underline-offset: 3px; }
+.guide.wide { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+.guide.wide .ghead { position: static; }
+.guide.wide .keytable { margin-top: 10px; }
+.gestures-h { margin: 34px 0 0; font: 650 1.05rem/1.3 var(--body); }
+.gestures-h + .gestures { margin-top: 10px; }
+kbd { font: 600 .8rem/1 var(--mono); padding: 3px 7px; border: 1px solid var(--rule); border-bottom-width: 2px; border-radius: 3px; background: var(--key); color: var(--ink); white-space: nowrap; }
+code { font: .88em var(--mono); background: var(--key); border: 1px solid var(--rule); border-radius: 3px; padding: 1px 5px; overflow-wrap: anywhere; }
+
+.keytable { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 clamp(20px, 3.4vw, 44px); margin-top: 22px; }
+.keytable h4 { margin: 0 0 6px; font: 650 1.05rem/1.3 var(--body); }
+.keytable section { border-top: 1px solid var(--rule); padding-block: 16px 8px; }
+.keytable dl { margin: 0; }
+.keytable dl > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 10px; align-items: baseline; padding-block: 5px; font-size: .95rem; }
+.keytable dt { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.keytable dd { margin: 0; color: var(--muted); }
+.keynote { margin: 18px 0 0; font-size: .92rem; color: var(--muted); max-width: 46em; }
+
+.gestures { margin: 26px 0 0; max-width: 44em; }
+.gest { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 4px 18px; align-items: center; padding-block: 12px; border-top: 1px solid var(--rule); }
+.gest:last-child { border-bottom: 1px solid var(--rule); }
+.gic { background: var(--win); color: var(--win-text); border: 1px solid var(--win-rule); border-radius: 4px; padding: 6px 8px; }
+.gic svg { display: block; width: 100%; height: auto; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.gic circle { fill: currentColor; stroke: none; }
+.gest b { display: block; font-weight: 650; }
+.gest div span { color: var(--muted); font-size: .96rem; }
+
+/* download */
 .ways { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 28px; }
 .way { padding: 4px clamp(16px, 2.6vw, 32px) 8px; border-left: 1px solid var(--rule); display: flex; flex-direction: column; align-items: flex-start; }
 .way:first-child { padding-left: 0; border-left: 0; }
 .way p { font-size: .98rem; color: var(--muted); }
-.way .btn { margin-top: auto; }
-.way .note { margin-top: 12px; font-size: .88rem; }
+.way .acts { margin-top: auto; display: flex; flex-wrap: wrap; gap: 10px; }
+.way .note { margin: 0 0 14px; font-size: .88rem; }
+.dl { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: clamp(24px, 5vw, 64px); padding-block: clamp(30px, 5vw, 52px); border-top: 1px solid var(--rule); }
+.ways + .dl { margin-top: clamp(32px, 5vw, 56px); }
+.dl .ghead ul { margin: 0 0 14px; padding-left: 1.2em; color: var(--muted); font-size: .98rem; }
+.dl .ghead li { margin-bottom: 4px; }
+.devs { max-width: 44em; }
+.devs details { border-top: 1px solid var(--rule); }
+.devs details:last-of-type { border-bottom: 1px solid var(--rule); }
+.devs summary { padding: 14px 0; }
+.devs .steps { padding: 4px 0 18px; }
+.devs .steps > li { padding-bottom: 16px; }
+.devs .steps > li:last-child { padding-bottom: 0; }
+.after { max-width: 44em; margin-top: 26px; padding: 16px 18px; border-left: 4px solid var(--accent); background: var(--key); }
+.after h4 { margin: 0 0 6px; font: 650 1rem/1.3 var(--body); }
+.after p { margin: 0 0 8px; font-size: .96rem; max-width: none; }
+.after p:last-child { margin-bottom: 0; }
 
 details { border-top: 1px solid var(--rule); padding-block: 4px; max-width: 46em; }
 details:last-of-type { border-bottom: 1px solid var(--rule); }
@@ -144,17 +229,23 @@ details p { margin: 0 0 16px; color: var(--muted); }
 .foot p { margin: 0; max-width: 52em; }
 
 @media (max-width: 900px) {
-  .hero, .row, .row.flip { grid-template-columns: minmax(0, 1fr); }
+  .hero, .row, .row.flip, .guide, .dl { grid-template-columns: minmax(0, 1fr); }
   .row.flip .copy { order: 0; }
+  .ghead { position: static; }
   .ways { grid-template-columns: minmax(0, 1fr); }
   .way, .way:first-child { padding: 22px 0; border-left: 0; border-top: 1px solid var(--rule); }
   .way:first-child { border-top: 0; padding-top: 4px; }
   .groups { grid-template-columns: minmax(0, 1fr); }
+  .keytable { grid-template-columns: minmax(0, 1fr); }
   .nav a:not(.btn) { display: none; }
 }
 @media (max-width: 460px) {
   .boards { grid-template-columns: minmax(0, 1fr); }
   .board.tiled { max-width: 220px; }
+  .steps > li { padding-left: 48px; }
+  .steps > li::before { width: 32px; height: 32px; font-size: 1.05rem; }
+  .steps > li::after { left: 15px; top: 38px; }
+  .gest { grid-template-columns: 68px minmax(0, 1fr); gap: 4px 14px; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
@@ -169,7 +260,8 @@ details p { margin: 0 0 16px; color: var(--muted); }
   <a class="brand" href="index.html"><img src="icons/icon-96.png" alt="" width="32" height="32">2D Artist</a>
   <nav class="nav" aria-label="Main">
     <a href="#features">Features</a>
-    <a href="#get">Get it</a>
+    <a href="#how">How to use</a>
+    <a href="#get">Download</a>
     <a href="#faq">Questions</a>
     <a href="touch.html">Touch version</a>
     <a class="btn small" href="tool.html">Open the editor</a>
@@ -184,8 +276,8 @@ details p { margin: 0 0 16px; color: var(--muted); }
       <div class="actions">
         <a class="btn" id="heroDesk" href="tool.html">Open the editor</a>
         <a class="btn plain" id="heroTouch" href="touch.html">Touch version for phones and tablets</a>
-        <button class="btn plain" id="installBtn" type="button" hidden>Install as an app</button>
-        <a class="btn plain" id="getLink" href="#get">Other ways to get it</a>
+        <button class="btn plain js-install" id="installBtn" type="button" hidden>Install as an app</button>
+        <a class="btn plain" id="getLink" href="#get">How to download</a>
       </div>
       <p class="fine">No account, no sign-in. Save your work as PNG, JPG, WebP, SVG or a project file that keeps your layers.</p>
     </div>
@@ -245,6 +337,34 @@ details p { margin: 0 0 16px; color: var(--muted); }
           <img src="assets/shot-preview.png" width="746" height="727" loading="lazy" alt="The Color adjustments window with sliders on the left and a preview of the whole image on the right, where the cyan ore has turned purple.">
         </figure>
       </div>
+
+      <div class="row">
+        <div class="copy">
+          <h2 id="h-gallery">Every drawing waits in your gallery</h2>
+          <p>The editor opens on a gallery of all your drawings, like ibis Paint. Each one is saved automatically while you work and stays until you delete it yourself.</p>
+          <p>Open the ⋯ menu on a card to rename the drawing, duplicate it, or save a copy to a file you can keep or carry to another device.</p>
+        </div>
+        <figure class="shot">
+          <img src="assets/shot-gallery.png" width="1040" height="600" loading="lazy" alt="The gallery page titled My drawings, with a New canvas card and six 32 by 32 pixel textures: ice, brick wall, lava, wood planks, grass top and stone ore.">
+        </figure>
+      </div>
+
+      <div class="row flip" id="touch">
+        <div class="copy">
+          <h2 id="h-touch">Made for fingers too</h2>
+          <p>The touch version has its own screen for phones and tablets, laid out like the painting apps you already know. One finger draws and taps. Two fingers move, zoom and rotate the canvas.</p>
+          <p>Brush size and opacity are sliders at the edge of the screen. Tools, colours, options and layers open as sheets from the bottom bar, so the canvas stays big. A pen draws while your fingers keep moving the canvas.</p>
+          <div class="btnrow"><a class="btn" href="touch.html">Open the touch version</a><a class="btn plain" href="#how-touch">See the gestures</a></div>
+        </div>
+        <figure class="shot">
+          <div class="phones">
+            <img src="assets/touch-draw.png" width="600" height="1298" loading="lazy" alt="The touch version on a phone: a stone texture with a yellow stroke, size and opacity sliders on the left edge, and a bottom bar with Brush, Tools, Options, Color, Undo, Redo, Layers and Menu.">
+            <img src="assets/touch-color.png" width="600" height="1298" loading="lazy" alt="The Color sheet open on a phone, with a color square, a hue bar, a hex box and palette tabs named Basic, Wool, Wood, Stone, Nether and Nature.">
+            <img src="assets/touch-layers.png" width="600" height="1298" loading="lazy" alt="The Layers sheet open on a phone, listing the Selection layer, Cracks and Stone, with buttons to add, duplicate, copy, paste, delete, merge and reorder layers.">
+          </div>
+          <figcaption>The touch version on a phone: the drawing screen, the Color sheet with its Minecraft palettes, and the Layers sheet.</figcaption>
+        </figure>
+      </div>
     </div>
   </section>
 
@@ -261,16 +381,152 @@ details p { margin: 0 0 16px; color: var(--muted); }
           <p>Up to 24 layers with opacity, blend modes, alpha lock and layer lock. Every piece of text gets its own layer, stays editable, and can be dragged into place. Import .ttf, .otf, .woff or .woff2 fonts and they are there next time.</p>
         </div>
         <div class="group">
-          <h3>Minecraft textures</h3>
-          <p>Canvas sizes from 16×16 up, a pixel grid, 2×2, 3×3 and 5×5 tiling preview, a UV template overlay, a texture checker, highlighting for semi-transparent pixels, animation frames, and sprite sheet slicing and atlas building.</p>
+          <h3>Colour and filters</h3>
+          <p>Adjust exposure, brightness, contrast, gamma, saturation, hue, temperature, tint and colour balance, or turn a layer grayscale or invert it, with the whole-image preview beside the sliders. Filters: blur, Gaussian blur, sharpen, pixelate, mosaic, noise, emboss, edge detection, outline, posterize and vignette. Pick colours from Minecraft-inspired palettes: Wool, Wood, Stone, Nether and Nature.</p>
         </div>
         <div class="group">
-          <h3>Gallery</h3>
-          <p>The editor opens on a gallery of all your drawings, like ibis Paint. Every drawing is saved automatically while you work and stays until you delete it yourself. Rename, duplicate or save a copy of any drawing from its menu.</p>
+          <h3>Minecraft textures</h3>
+          <p>Canvas sizes from 16×16 up to 4096 pixels a side, a pixel grid, 2×2, 3×3 and 5×5 tiling preview, mirror painting, a UV template overlay that sits above your art without touching it, a texture checker, highlighting for semi-transparent pixels, animation frames, and sprite sheet slicing and atlas building.</p>
         </div>
         <div class="group">
           <h3>Files</h3>
-          <p>Open and save PNG, JPG, WebP, SVG, BMP and TGA. The project format keeps your layers and editable text. Transparency is kept wherever the format allows it. Undo and redo cover everything.</p>
+          <p>Open and save PNG, JPG, WebP, SVG, BMP and TGA. Export at 2× up to 16× with sharp pixels. The project format keeps your layers and editable text. Transparency is kept wherever the format allows it. Undo and redo cover everything.</p>
+        </div>
+        <div class="group">
+          <h3>Find anything fast</h3>
+          <p>Press Ctrl+K to search every tool and command by name. Single keys pick tools, Shift+click draws a straight line from your last point, and the scroll wheel zooms. The full list is in the shortcuts below.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" id="how" aria-labelledby="h-how">
+    <div class="wrap">
+      <h2 id="h-how">How to use it</h2>
+      <p>Three short guides: your first drawing, a Minecraft texture, and drawing with your fingers. Each step is something you can do right now in the editor.</p>
+
+      <div class="guide" id="how-draw">
+        <div class="ghead">
+          <h3>Draw your first picture</h3>
+          <p>For a computer with a mouse, pen or trackpad.</p>
+          <a class="btn small" href="tool.html">Open the editor</a>
+        </div>
+        <ol class="steps">
+          <li><strong>Start a canvas.</strong> The editor opens on your gallery. Press <b>+ New canvas</b>, pick a size such as 32×32 or type your own, give it a name, choose <b>White paper</b> or <b>Transparent</b>, and press <b>Create</b>.</li>
+          <li><strong>Pick a tool.</strong> The tool bar is on the left: brush, eraser, smudge, bucket fill, gradient, eyedropper, line, rectangle, ellipse, text, select, move and pan. Hover over a tool to see its key.</li>
+          <li><strong>Choose a colour.</strong> Drag in the colour square, type a hex code, or click a swatch. The palette buttons above the swatches (Basic, Wool, Wood, Stone, Nether, Nature) change which swatches you see.</li>
+          <li><strong>Draw.</strong> Click and drag on the canvas. The options under the colours set the brush type, size and opacity.
+            <span class="sub">Scroll to zoom, hold <kbd>Space</kbd> and drag to pan. Hold <kbd>Shift</kbd> and click to draw a straight line from where you stopped. <kbd>Alt</kbd>+click picks a colour from the picture.</span></li>
+          <li><strong>Put details on layers.</strong> Press <b>+ Add</b> in the Layers panel and draw on the new layer. The ● beside a layer hides it, the arrow buttons reorder it, and Opacity and Blend mix it with the layers below.
+            <span class="sub">The text tool puts every piece of text on its own layer. Click the text again to edit it.</span></li>
+          <li><strong>Fix mistakes.</strong> <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes and <kbd>Ctrl</kbd>+<kbd>Y</kbd> redoes. Undo covers drawing, layers, text and colour changes.</li>
+          <li><strong>Keep it.</strong> The drawing is already saved in your gallery. For a file, press <kbd>Ctrl</kbd>+<kbd>S</kbd> and choose the project type to keep your layers, or press <kbd>Ctrl</kbd>+<kbd>E</kbd> to export a PNG, JPG, WebP, SVG, BMP or TGA, enlarged up to 16× with sharp pixels.</li>
+        </ol>
+      </div>
+
+      <div class="guide" id="how-minecraft">
+        <div class="ghead">
+          <h3>Make a Minecraft texture</h3>
+          <p>For block, item and entity textures in a Bedrock add-on or resource pack.</p>
+          <a class="btn small" href="tool.html">Open the editor</a>
+        </div>
+        <ol class="steps">
+          <li><strong>Start at the right size.</strong> Press <b>+ New canvas</b> and choose 16×16, 32×32, 64×64, 128×128 or 256×256 to match your pack. Choose <b>Transparent</b> if the texture needs see-through parts.</li>
+          <li><strong>Turn on the helpers.</strong> Open the <b>Minecraft</b> menu. <b>Pixel grid</b> shows every pixel. <b>Tiling preview</b> repeats your texture 2×2, 3×3 or 5×5 beside the canvas, so you see the seams as you paint. <b>Mirror painting</b> paints left–right, up–down or both at once.</li>
+          <li><strong>Paint with a Minecraft palette.</strong> In the colour panel choose Wool, Wood, Stone, Nether or Nature. Pick the <b>Pixel pencil</b> brush to place single, sharp pixels. Its cursor is a square that matches the pixel you will paint.</li>
+          <li><strong>Check it.</strong> <b>Minecraft › Texture checker</b> tells you whether the sides are powers of two and multiples of 16, and whether any pixels are semi-transparent. <b>Highlight semi-transparent pixels</b> shows you where they are.</li>
+          <li><strong>Use the extras when you need them.</strong>
+            <span class="sub"><b>Import UV template</b> and <b>UV template overlay</b> put a model's UV map over your art without painting on it. <b>Animation frames</b> works on a tall image of stacked frames: set the frame height and press Play. <b>Sprite sheet and atlas</b> slices a sheet into pieces or builds an atlas.</span></li>
+          <li><strong>Export.</strong> Press <kbd>Ctrl</kbd>+<kbd>E</kbd>, choose PNG and 1× for the pack. Pick 8× or 16× when you want a big preview picture with sharp pixels.</li>
+        </ol>
+      </div>
+
+      <div class="guide wide" id="how-keys">
+        <div class="ghead">
+          <h3>Keyboard shortcuts</h3>
+          <p>For the editor on a computer. On a Mac, use Cmd where it says Ctrl.</p>
+        </div>
+        <div>
+          <div class="keytable">
+            <section>
+              <h4>Tools</h4>
+              <dl>
+                <div><dt><kbd>B</kbd></dt><dd>Brush</dd></div>
+                <div><dt><kbd>E</kbd></dt><dd>Eraser</dd></div>
+                <div><dt><kbd>S</kbd></dt><dd>Smudge</dd></div>
+                <div><dt><kbd>G</kbd></dt><dd>Fill</dd></div>
+                <div><dt><kbd>D</kbd></dt><dd>Gradient</dd></div>
+                <div><dt><kbd>I</kbd></dt><dd>Eyedropper</dd></div>
+                <div><dt><kbd>L</kbd></dt><dd>Line</dd></div>
+                <div><dt><kbd>R</kbd></dt><dd>Rectangle</dd></div>
+                <div><dt><kbd>O</kbd></dt><dd>Ellipse</dd></div>
+                <div><dt><kbd>T</kbd></dt><dd>Text</dd></div>
+                <div><dt><kbd>M</kbd></dt><dd>Select</dd></div>
+                <div><dt><kbd>V</kbd></dt><dd>Move</dd></div>
+                <div><dt><kbd>H</kbd></dt><dd>Pan</dd></div>
+              </dl>
+            </section>
+            <section>
+              <h4>Edit and files</h4>
+              <dl>
+                <div><dt><kbd>Ctrl</kbd><kbd>Z</kbd></dt><dd>Undo</dd></div>
+                <div><dt><kbd>Ctrl</kbd><kbd>Y</kbd></dt><dd>Redo</dd></div>
+                <div><dt><kbd>Ctrl</kbd><kbd>O</kbd></dt><dd>Open</dd></div>
+                <div><dt><kbd>Ctrl</kbd><kbd>S</kbd></dt><dd>Save</dd></div>
+                <div><dt><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>S</kbd></dt><dd>Save As</dd></div>
+                <div><dt><kbd>Ctrl</kbd><kbd>E</kbd></dt><dd>Export image</dd></div>
+                <div><dt><kbd>Ctrl</kbd><kbd>A</kbd></dt><dd>Select all</dd></div>
+                <div><dt><kbd>Esc</kbd></dt><dd>Deselect</dd></div>
+                <div><dt><kbd>Ctrl</kbd><kbd>I</kbd></dt><dd>Invert selection</dd></div>
+                <div><dt><kbd>Ctrl</kbd><kbd>D</kbd></dt><dd>Duplicate layer</dd></div>
+                <div><dt><kbd>Ctrl</kbd><kbd>C</kbd> <kbd>X</kbd> <kbd>V</kbd></dt><dd>Copy, cut, paste</dd></div>
+                <div><dt><kbd>Del</kbd></dt><dd>Clear the selection</dd></div>
+                <div><dt><kbd>Ctrl</kbd><kbd>K</kbd></dt><dd>Search commands</dd></div>
+              </dl>
+            </section>
+            <section>
+              <h4>View and drawing</h4>
+              <dl>
+                <div><dt>Scroll</dt><dd>Zoom at the pointer</dd></div>
+                <div><dt><kbd>Alt</kbd> + scroll</dt><dd>Rotate the view</dd></div>
+                <div><dt><kbd>Space</kbd> + drag</dt><dd>Pan</dd></div>
+                <div><dt><kbd>Ctrl</kbd><kbd>0</kbd></dt><dd>Fit to screen</dd></div>
+                <div><dt><kbd>Ctrl</kbd><kbd>1</kbd></dt><dd>Zoom to 100%</dd></div>
+                <div><dt><kbd>+</kbd> <kbd>-</kbd></dt><dd>Zoom in, out</dd></div>
+                <div><dt><kbd>[</kbd> <kbd>]</kbd></dt><dd>Smaller, bigger brush</dd></div>
+                <div><dt><kbd>Shift</kbd> + click</dt><dd>Straight line from the last point</dd></div>
+                <div><dt><kbd>Alt</kbd> + click</dt><dd>Pick a colour</dd></div>
+                <div><dt><kbd>Ctrl</kbd><kbd>Enter</kbd></dt><dd>Place text</dd></div>
+              </dl>
+            </section>
+          </div>
+        </div>
+      </div>
+
+      <div class="guide" id="how-touch">
+        <div class="ghead">
+          <h3>Draw with your fingers</h3>
+          <p>For a phone or tablet, with or without a pen.</p>
+          <a class="btn small" href="touch.html">Open the touch version</a>
+        </div>
+        <div>
+          <ol class="steps">
+            <li><strong>Start a canvas.</strong> Open the touch version. In the gallery, tap <b>+ New canvas</b>, choose a size and tap <b>Create</b>. A short guide to the gestures shows the first time.</li>
+            <li><strong>Draw with one finger.</strong> One finger does what a click does: draw, fill, pick a colour, select, move. The two sliders on the edge of the screen set brush size and opacity. Drag one and a circle previews the brush.</li>
+            <li><strong>Move the canvas with two fingers.</strong> Drag to pan, pinch to zoom and twist to rotate. The zoom number in the corner fits the drawing to the screen when you tap it.</li>
+            <li><strong>Use the bottom bar.</strong> Tap <b>Brush</b> to switch between brush and eraser. <b>Tools</b>, <b>Options</b>, <b>Color</b> and <b>Layers</b> open sheets from the bottom. <b>Undo</b> and <b>Redo</b> repeat while you hold them. <b>Menu</b> holds every command.</li>
+            <li><strong>Get more room.</strong> Open <b>Menu</b>, then <b>Hide tools</b> for a clean canvas. The arrow at the top left returns to the gallery. Your drawing is saved automatically.</li>
+          </ol>
+          <h4 class="gestures-h">Gestures at a glance</h4>
+          <div class="gestures" role="list" aria-label="Touch gestures">
+            <div class="gest" role="listitem"><span class="gic"><svg viewBox="0 0 48 32" aria-hidden="true"><circle cx="24" cy="16" r="6"/></svg></span><div><b>1 finger</b><span>Draw, tap, drag. It does what a mouse click does.</span></div></div>
+            <div class="gest" role="listitem"><span class="gic"><svg viewBox="0 0 48 32" aria-hidden="true"><circle cx="18" cy="18" r="6"/><circle cx="30" cy="18" r="6"/><path d="M12 8h24M32 4l4 4-4 4"/></svg></span><div><b>2 fingers, drag</b><span>Move the canvas around.</span></div></div>
+            <div class="gest" role="listitem"><span class="gic"><svg viewBox="0 0 48 32" aria-hidden="true"><circle cx="14" cy="16" r="6"/><circle cx="34" cy="16" r="6"/><path d="M9 16H3M5 13l-3 3 3 3M39 16h6M43 13l3 3-3 3"/></svg></span><div><b>2 fingers, pinch</b><span>Zoom in and out.</span></div></div>
+            <div class="gest" role="listitem"><span class="gic"><svg viewBox="0 0 48 32" aria-hidden="true"><circle cx="16" cy="20" r="6"/><circle cx="32" cy="12" r="6"/><path d="M10 8a16 16 0 0 1 12-4M38 24a16 16 0 0 1-12 4"/></svg></span><div><b>2 fingers, twist</b><span>Rotate the canvas. It clicks into upright when you get close.</span></div></div>
+            <div class="gest" role="listitem"><span class="gic"><svg viewBox="0 0 48 32" aria-hidden="true"><circle cx="18" cy="16" r="6"/><circle cx="30" cy="16" r="6"/><path d="M12 6h24" stroke-dasharray="2 3"/></svg></span><div><b>Tap with 2 fingers</b><span>Undo.</span></div></div>
+            <div class="gest" role="listitem"><span class="gic"><svg viewBox="0 0 48 32" aria-hidden="true"><circle cx="14" cy="16" r="6"/><circle cx="24" cy="16" r="6"/><circle cx="34" cy="16" r="6"/></svg></span><div><b>Tap with 3 fingers</b><span>Redo.</span></div></div>
+            <div class="gest" role="listitem"><span class="gic"><svg viewBox="0 0 48 32" aria-hidden="true"><circle cx="14" cy="22" r="6"/><circle cx="34" cy="10" r="6"/><path d="M8 12c4-6 8-6 12 0"/></svg></span><div><b>Add a finger while drawing</b><span>The stroke is cancelled, so a pinch never leaves a mark. With a pen, the pen draws and your fingers keep moving the canvas.</span></div></div>
+          </div>
         </div>
       </div>
     </div>
@@ -278,26 +534,126 @@ details p { margin: 0 0 16px; color: var(--muted); }
 
   <section class="band" id="get" aria-labelledby="h-get">
     <div class="wrap">
-      <h2 id="h-get">Three ways to use it</h2>
+      <h2 id="h-get">Download and install, step by step</h2>
       <p>It is the same editor and the same files in all three. Pick whichever suits you.</p>
       <div class="ways">
         <div class="way">
-          <h3>In your browser</h3>
-          <p>Nothing to install. Works in current Chrome, Edge, Firefox and Safari. Use the editor with a mouse and keyboard, or the touch version on a phone or tablet.</p>
-          <a class="btn" href="tool.html">Open the editor</a>
-          <a class="btn plain" href="touch.html">Touch version</a>
+          <h3>Windows app</h3>
+          <p>A folder you unzip and run, with its own window. Needs no browser and no internet. About 145 MB, for Windows 10 or 11 (64-bit).</p>
+          <div class="acts"><a class="btn js-win" href="#get-windows" hidden>Download for Windows</a><a class="btn plain" href="#get-windows">Steps for Windows</a></div>
         </div>
         <div class="way">
           <h3>Installed as an app</h3>
-          <p>Gets its own window and icon, and opens with no internet. In Chrome or Edge, use the button below or the install icon in the address bar. On iPhone and iPad choose Share, then Add to Home Screen. In Safari on a Mac choose File, then Add to Dock.</p>
-          <button class="btn" id="installBtn2" type="button" hidden>Install as an app</button>
+          <p>Gets its own window and icon, and opens with no internet. For Chrome, Edge, Android, iPhone, iPad and Safari on a Mac. Nothing to download by hand.</p>
           <p class="note" id="installNote">Your browser has not offered to install it yet. It usually does after a short visit.</p>
+          <div class="acts"><button class="btn js-install" id="installBtn2" type="button" hidden>Install as an app</button><a class="btn plain" href="#get-app">Steps for your device</a></div>
         </div>
         <div class="way">
-          <h3>Windows folder app</h3>
-          <p>Download the zip, extract it anywhere and run 2D Artist.exe. It uses the normal Windows Open and Save windows and needs no browser. About 145 MB, for Windows 10 or 11 (64-bit).</p>
-          <a class="btn js-win" href="#get" hidden>Download for Windows</a>
-          <p class="note">The program is not code-signed, so Windows may ask you to confirm. Choose More info, then Run anyway.</p>
+          <h3>In your browser</h3>
+          <p>Nothing to install. Works in current Chrome, Edge, Firefox and Safari. Use the editor with a mouse and keyboard, or the touch version on a phone or tablet.</p>
+          <div class="acts"><a class="btn" href="tool.html">Open the editor</a><a class="btn plain" href="touch.html">Touch version</a></div>
+        </div>
+      </div>
+
+      <div class="dl" id="get-windows">
+        <div class="ghead">
+          <h3>Get the Windows app</h3>
+          <ul>
+            <li>Windows 10 or 11, 64-bit</li>
+            <li>About 145 MB to download</li>
+            <li>No installer and no administrator rights</li>
+          </ul>
+          <p>On a Mac or Linux computer, use the browser or install it as an app instead.</p>
+        </div>
+        <div>
+          <ol class="steps">
+            <li><strong>Download the zip.</strong> Press the button. Your browser saves <code>2D-Artist-win64.zip</code> in your Downloads folder. If it asks whether to keep the file, choose <b>Keep</b>.
+              <span class="stepacts"><a class="btn js-win" href="#get-windows" hidden>Download for Windows</a></span>
+              <span class="sub">You can also open the <a class="js-releases" href="#get-windows" hidden>Releases page</a> and download <code>2D-Artist-win64.zip</code> under Assets.</span></li>
+            <li><strong>Extract it.</strong> Open your Downloads folder, right-click <code>2D-Artist-win64.zip</code> and choose <b>Extract All…</b>. Pick a place you will remember, such as Documents or your Desktop, then press <b>Extract</b>.
+              <span class="sub">Do not run the program from inside the zip window. It needs the other files in the folder beside it.</span></li>
+            <li><strong>Open the folder.</strong> Open the new folder until you see <code>2D Artist.exe</code>. Keep everything in that folder together. You can move the whole folder later.</li>
+            <li><strong>Start it.</strong> Double-click <code>2D Artist.exe</code>. The first start takes a few seconds, then your gallery opens.</li>
+            <li><strong>If Windows shows a blue box,</strong> it says “Windows protected your PC” because the program is not code-signed. Press <b>More info</b>, then <b>Run anyway</b>. Windows normally asks only the first time.</li>
+            <li><strong>Make a shortcut (optional).</strong> Right-click <code>2D Artist.exe</code>, choose <b>Send to</b>, then <b>Desktop (create shortcut)</b>. On Windows 11, choose <b>Show more options</b> first.</li>
+            <li><strong>Draw.</strong> Press <b>+ New canvas</b> in the gallery. The app uses the normal Windows Open and Save windows.</li>
+          </ol>
+          <div class="after">
+            <h4>Where your drawings are, and how to update</h4>
+            <p>Your drawings are kept in <code>%APPDATA%\2D Artist\projects</code>. Paste that into the address bar of File Explorer to open the folder. They are stored outside the program folder, so they carry over to a newer version.</p>
+            <p>To update, download the newest zip and extract it to a new folder. To remove the app, delete its folder. Delete <code>%APPDATA%\2D Artist</code> as well if you want your drawings and settings gone too.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="dl" id="get-app">
+        <div class="ghead">
+          <h3>Install it as an app</h3>
+          <ul>
+            <li>Gets its own window and icon</li>
+            <li>Opens with no internet after the first visit</li>
+            <li>Updates itself when you are online</li>
+          </ul>
+          <button class="btn js-install" id="installBtn3" type="button" hidden>Install as an app</button>
+          <p>Choose your device. Menu names differ a little between browser versions.</p>
+        </div>
+        <div class="devs">
+          <details data-dev="computer" open>
+            <summary>Chrome or Edge on Windows, Mac, Linux or Chromebook</summary>
+            <ol class="steps">
+              <li><strong>Open the editor.</strong> Use <b>Open the editor</b> on this page, or go to <a href="tool.html">the editor</a> directly.</li>
+              <li><strong>Click the install icon.</strong> It sits at the right end of the address bar and looks like a small screen with a down arrow. You can also use <b>Install as an app</b> on this page, or <b>File › Install as an app…</b> in the editor.</li>
+              <li><strong>Press Install.</strong> A small window asks you to confirm.</li>
+              <li><strong>Open it from your apps.</strong> It opens in its own window. Find it in the Start menu, Launchpad or your app list, and pin it to the taskbar or dock if you like.</li>
+            </ol>
+          </details>
+          <details data-dev="android">
+            <summary>Android phone or tablet (Chrome)</summary>
+            <ol class="steps">
+              <li><strong>Open the touch version</strong> at <a href="touch.html">touch.html</a> in Chrome.</li>
+              <li><strong>Open the browser menu.</strong> Tap the three dots at the top right.</li>
+              <li><strong>Tap Install app.</strong> If you only see <b>Add to Home screen</b>, tap that instead.</li>
+              <li><strong>Confirm.</strong> Tap <b>Install</b>. The app appears on your home screen and in your app list, and opens full screen.</li>
+            </ol>
+          </details>
+          <details data-dev="ios">
+            <summary>iPhone or iPad (Safari)</summary>
+            <ol class="steps">
+              <li><strong>Open the touch version</strong> at <a href="touch.html">touch.html</a> in Safari.</li>
+              <li><strong>Tap the Share button.</strong> It is the square with an arrow pointing up.</li>
+              <li><strong>Choose Add to Home Screen.</strong> You may need to scroll down the list to find it.</li>
+              <li><strong>Tap Add.</strong> The icon appears on your Home Screen and opens full screen.</li>
+            </ol>
+          </details>
+          <details data-dev="mac">
+            <summary>Safari 17 or newer on a Mac</summary>
+            <ol class="steps">
+              <li><strong>Open the editor</strong> at <a href="tool.html">tool.html</a> in Safari.</li>
+              <li><strong>Choose File › Add to Dock…</strong> in the menu bar.</li>
+              <li><strong>Press Add.</strong> The app appears in your Dock and in Launchpad.</li>
+            </ol>
+          </details>
+          <p class="note" id="installNote2" style="margin-top:14px;font-size:.92rem;color:var(--muted)">Firefox on a computer does not offer an install button for this. Use it in the browser, or use the Windows app.</p>
+        </div>
+      </div>
+
+      <div class="dl" id="get-browser">
+        <div class="ghead">
+          <h3>Use it in your browser</h3>
+          <ul>
+            <li>No download and no account</li>
+            <li>Chrome, Edge, Firefox or Safari</li>
+            <li>Works offline after one visit</li>
+          </ul>
+        </div>
+        <div>
+          <ol class="steps">
+            <li><strong>Open the page.</strong> Press <b>Open the editor</b> on a computer, or <b>Touch version</b> on a phone or tablet.
+              <span class="stepacts"><a class="btn" href="tool.html">Open the editor</a><a class="btn plain" href="touch.html">Touch version</a></span></li>
+            <li><strong>Make a canvas.</strong> In the gallery press <b>+ New canvas</b>, then start drawing. Your work saves in this browser as you go.</li>
+            <li><strong>Bookmark it.</strong> Use the star in your browser's address bar, or add a bookmark from the browser menu on a phone. After one visit while online, it also opens with no internet.</li>
+            <li><strong>Keep a backup of anything important.</strong> In the gallery, open the ⋯ menu on a drawing and choose <b>Save a copy to a file</b>. Browsers can clear their storage, and a file copy is safe from that.</li>
+          </ol>
         </div>
       </div>
     </div>
@@ -315,8 +671,16 @@ details p { margin: 0 0 16px; color: var(--muted); }
         <p>No. The editor is a static page and everything happens on your device. Your gallery lives in your browser's storage on this computer. Drawings stay there until you delete them, but clearing the site's data in the browser settings erases them too, so use “Save a copy to a file” on a drawing you cannot lose.</p>
       </details>
       <details>
+        <summary>How do I move a drawing between my phone and my computer?</summary>
+        <p>In the gallery, open the ⋯ menu on the drawing and choose <b>Save a copy to a file</b>. That file keeps your layers. Send it to the other device by cloud drive, USB cable or a message to yourself. There, open the gallery, press <b>Open file…</b> and pick it. The editor and the touch version read the same files.</p>
+      </details>
+      <details>
         <summary>Where do saved files go?</summary>
         <p>Save and Save As write to a file you choose. Chrome and Edge show a normal save window and keep saving into the same file. Firefox and Safari download the file to your Downloads folder instead. The Windows app always uses the Windows save window.</p>
+      </details>
+      <details>
+        <summary>How do I update it?</summary>
+        <p>In the browser and as an installed app, there is nothing to do. Open it while you are online and the next visit uses the newest version. For the Windows app, download the newest zip and extract it to a new folder. Your drawings carry over.</p>
       </details>
       <details>
         <summary>Is the SVG a vector drawing?</summary>
@@ -324,7 +688,7 @@ details p { margin: 0 0 16px; color: var(--muted); }
       </details>
       <details>
         <summary>Does it work on a phone or tablet?</summary>
-        <p>Yes, with the touch version, which has its own screen made for fingers. One finger does what a click does: draw, fill, pick a color, select, move. Two fingers move, zoom and rotate the canvas, a quick tap with two fingers is Undo and a quick tap with three is Redo. Brush size and opacity are sliders on the edge of the screen. With a stylus, the pen draws and your fingers keep moving the canvas. Drawings made in the touch version and in the editor share one gallery on the same device and browser.</p>
+        <p>Yes, with the <a href="touch.html">touch version</a>, which has its own screen made for fingers. One finger does what a click does: draw, fill, pick a colour, select, move. Two fingers move, zoom and rotate the canvas, a quick tap with two fingers is Undo and a quick tap with three is Redo. Brush size and opacity are sliders on the edge of the screen. With a stylus, the pen draws and your fingers keep moving the canvas. Drawings made in the touch version and in the editor share one gallery on the same device and browser.</p>
       </details>
       <details class="js-issues-q" hidden>
         <summary>Found a bug or want a feature?</summary>
@@ -339,6 +703,7 @@ details p { margin: 0 0 16px; color: var(--muted); }
     <nav aria-label="Footer">
       <a href="tool.html">Open the editor</a>
       <a href="touch.html">Touch version</a>
+      <a href="#get">Download</a>
       <a class="js-repo" href="#" hidden>Source on GitHub</a>
       <a class="js-releases" href="#" hidden>Windows downloads</a>
     </nav>
@@ -349,8 +714,8 @@ details p { margin: 0 0 16px; color: var(--muted); }
 
 <script>
 /* ---------- links that depend on where the site is published ---------- */
-/* On GitHub Pages the project address is worked out from the page address. On your own domain, put it here as 'yourname/your-repo'. */
-var REPO = '';
+/* The project address on GitHub. If it is left empty, it is worked out from a github.io page address. */
+var REPO = 'MasterAatib/2D-Artist';
 (function () {
   var repo = REPO;
   if (!repo) {
@@ -361,18 +726,27 @@ var REPO = '';
   var base = 'https://github.com/' + repo;
   function set(sel, href) { document.querySelectorAll(sel).forEach(function (a) { a.href = href; a.hidden = false; }); }
   set('.js-repo', base); set('.js-releases', base + '/releases'); set('.js-issues', base + '/issues');
-  set('.js-win', base + '/releases/latest/download/2D-Artist-win64.zip');
+  set('.js-win', base + '/releases/download/V1.0.0/2D.Artist.App.V-1.zip');
   document.querySelectorAll('.js-issues-q').forEach(function (d) { d.hidden = false; });
 })();
 
 /* ---------- install as an app ---------- */
 (function () {
-  var prompt = null, btns = [document.getElementById('installBtn'), document.getElementById('installBtn2')], note = document.getElementById('installNote');
+  var prompt = null, btns = document.querySelectorAll('.js-install'), note = document.getElementById('installNote');
   function show(on) { btns.forEach(function (b) { b.hidden = !on; }); if (note) note.hidden = on; }
   window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); prompt = e; show(true); });
   window.addEventListener('appinstalled', function () { prompt = null; show(false); if (note) { note.hidden = false; note.textContent = 'Installed. Look for 2D Artist in your apps or on your desktop.'; } });
   btns.forEach(function (b) { b.addEventListener('click', function () { if (!prompt) return; var p = prompt; prompt = null; p.prompt(); p.userChoice.then(function () { show(false); }, function () {}); }); });
   if (window.matchMedia('(display-mode: standalone)').matches && note) note.textContent = 'You are already using the installed app.';
+})();
+
+/* ---------- open the install steps that match this device ---------- */
+(function () {
+  var ua = navigator.userAgent, key = 'computer';
+  if (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) key = 'ios';
+  else if (/Android/.test(ua)) key = 'android';
+  else if (/Macintosh/.test(ua) && /Safari/.test(ua) && !/Chrome|Chromium|CriOS|Edg|OPR|Firefox/.test(ua)) key = 'mac';
+  document.querySelectorAll('[data-dev]').forEach(function (d) { d.open = d.getAttribute('data-dev') === key; });
 })();
 
 /* ---------- offline support (needs https or localhost) ---------- */
