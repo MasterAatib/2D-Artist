@@ -379,6 +379,7 @@ details p { margin: 0 0 16px; color: var(--muted); }
         <div class="group">
           <h3>Layers and text</h3>
           <p>Up to 24 layers with opacity, blend modes, alpha lock and layer lock. Every piece of text gets its own layer, stays editable, and can be dragged into place. Import .ttf, .otf, .woff or .woff2 fonts and they are there next time.</p>
+          <p>Paste, import or drop in a picture and place it before it becomes a layer: move, resize, rotate, flip or tilt it in perspective, or press Fit, Fill or Stretch to match the canvas. A tick confirms it. This is in the editor for computers.</p>
         </div>
         <div class="group">
           <h3>Colour and filters</h3>
@@ -403,7 +404,7 @@ details p { margin: 0 0 16px; color: var(--muted); }
   <section class="band" id="how" aria-labelledby="h-how">
     <div class="wrap">
       <h2 id="h-how">How to use it</h2>
-      <p>Three short guides: your first drawing, a Minecraft texture, and drawing with your fingers. Each step is something you can do right now in the editor.</p>
+      <p>Four short guides: your first drawing, a Minecraft texture, placing a picture, and drawing with your fingers. Each step is something you can do right now in the editor.</p>
 
       <div class="guide" id="how-draw">
         <div class="ghead">
@@ -438,6 +439,28 @@ details p { margin: 0 0 16px; color: var(--muted); }
           <li><strong>Use the extras when you need them.</strong>
             <span class="sub"><b>Import UV template</b> and <b>UV template overlay</b> put a model's UV map over your art without painting on it. <b>Animation frames</b> works on a tall image of stacked frames: set the frame height and press Play. <b>Sprite sheet and atlas</b> slices a sheet into pieces or builds an atlas.</span></li>
           <li><strong>Export.</strong> Press <kbd>Ctrl</kbd>+<kbd>E</kbd>, choose PNG and 1× for the pack. Pick 8× or 16× when you want a big preview picture with sharp pixels.</li>
+        </ol>
+      </div>
+
+      <div class="guide" id="how-place">
+        <div class="ghead">
+          <h3>Place a picture on your drawing</h3>
+          <p>In the editor for computers. The touch version still places a picture straight away.</p>
+          <a class="btn small" href="tool.html">Open the editor</a>
+        </div>
+        <ol class="steps">
+          <li><strong>Bring the picture in.</strong> Copy an image from a web page, a screenshot or another program and press <kbd>Ctrl</kbd>+<kbd>V</kbd>. You can also press <b>Paste</b> in the Layers panel, choose <b>File › Import image as layer…</b>, or drop an image file onto the canvas.
+            <span class="sub">Something you copied inside the editor with <kbd>Ctrl</kbd>+<kbd>C</kbd> opens the same way. If you drop several files, they wait in line and each one opens after you place or cancel the one before.</span></li>
+          <li><strong>Look at it on the canvas.</strong> The picture appears with a blue frame, and a <b>Place image</b> panel opens below the canvas. Nothing is added to your drawing yet.
+            <span class="sub">Drag the panel by its title to move it, or press <b>Hide options</b> to make it smaller.</span></li>
+          <li><strong>Move, resize and turn it.</strong> Drag the picture to move it. Drag a corner to resize it and keep its shape, or hold <kbd>Shift</kbd> to stretch it freely. Drag a square on an edge to stretch just that side, and hold <kbd>Alt</kbd> to resize from the middle. The round dot above the picture turns it, and <kbd>Shift</kbd> snaps the turn to 15° steps.
+            <span class="sub">The arrow keys nudge it 1 pixel, or 10 with <kbd>Shift</kbd>. For exact values, type into X, Y, Width, Height, Scale or Rotate in the panel. <b>Flip</b> mirrors it.</span></li>
+          <li><strong>Fit it to the canvas.</strong> <b>Fit to canvas</b> shows the whole picture as large as it will go. <b>Fill canvas</b> covers the canvas and crops what sticks out. <b>Stretch</b> matches both sides exactly, so the shape changes. <b>Original size</b> uses one picture pixel for each canvas pixel. <b>Center</b> moves it to the middle.
+            <span class="sub">The first four also undo any turn or tilt.</span></li>
+          <li><strong>Tilt it.</strong> Open the <b>Perspective</b> tab and drag a corner to tilt or skew the picture. A dot on an edge slides that whole edge. <b>Reset perspective</b> makes it a plain rectangle again, and moving, resizing and turning still work on the tilted picture.</li>
+          <li><strong>Choose smooth or sharp.</strong> <b>Smooth</b> blends pixels, which suits photos and shrunk pictures. Switch it off to keep hard pixel edges for pixel art and textures. It turns on by itself when a picture is shrunk, and you can change it at any time.</li>
+          <li><strong>Confirm.</strong> Press <b>✓ Place</b> or <kbd>Enter</kbd>. The picture becomes one new layer just above the layer you were on, and the part outside the canvas is cropped. One <kbd>Ctrl</kbd>+<kbd>Z</kbd> removes it again.
+            <span class="sub">Press <b>✕ Cancel</b> or <kbd>Esc</kbd> to throw the picture away. While you place a picture, <kbd>Ctrl</kbd>+<kbd>Z</kbd> and <kbd>Ctrl</kbd>+<kbd>Y</kbd> step through your changes in the panel, and the tools, menus and layers wait.</span></li>
         </ol>
       </div>
 

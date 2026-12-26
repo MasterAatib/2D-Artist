@@ -2,14 +2,7 @@
 
 A pixel art and texture editor for Minecraft Bedrock add-ons and other game art. Layers, editable text, a selection you paint, tiling preview and a gallery of all your drawings. It runs in your browser, works offline after the first visit, and never uploads your pictures.
 
-- **[Home page](https://masteraatib.github.io/2D-Artist/)**
-
-- **[Open the editor](https://masteraatib.github.io/2D-Artist/tool.html)** (mouse, keyboard or pen tablet) ·
-
-- **[Touch version](https://masteraatib.github.io/2D-Artist/touch.html)** (phones and tablets) ·
-
-   
-- **[Download for Windows](https://github.com/MasterAatib/2D-Artist/releases/latest/download/2D-Artist-win64.zip)** · 
+**[Open the editor](https://masteraatib.github.io/2D-Artist/tool.html)** (mouse, keyboard or pen tablet) · **[Touch version](https://masteraatib.github.io/2D-Artist/touch.html)** (phones and tablets) · **[Download for Windows](https://github.com/MasterAatib/2D-Artist/releases/latest/download/2D-Artist-win64.zip)** · **[Home page](https://masteraatib.github.io/2D-Artist/)**
 
 ![The 2D Artist editor with a 32 by 32 stone texture, the 3 by 3 tiling preview open, and a layer list](assets/shot-editor.png)
 
@@ -27,6 +20,7 @@ A pixel art and texture editor for Minecraft Bedrock add-ons and other game art.
 - Up to 24 layers with opacity, blend modes, alpha lock and layer lock.
 - Every piece of text gets its own layer, stays editable, and can be dragged into place.
 - Import `.ttf`, `.otf`, `.woff` or `.woff2` fonts and they are there next time.
+- Paste, import or drop in a picture and place it before it becomes a layer: move, resize, rotate, flip or tilt it in perspective, or press Fit, Fill or Stretch to match the canvas. A tick confirms it. This is in the editor for computers.
 
 **A selection you paint**
 
@@ -108,6 +102,18 @@ For block, item and entity textures in a Bedrock add-on or resource pack.
 4. **Check it.** **Minecraft › Texture checker** tells you whether the sides are powers of two and multiples of 16, and whether any pixels are semi-transparent. **Highlight semi-transparent pixels** shows you where they are.
 5. **Use the extras when you need them.** **Import UV template** and **UV template overlay** put a model's UV map over your art without painting on it. **Animation frames** works on a tall image of stacked frames: set the frame height and press Play. **Sprite sheet and atlas** slices a sheet into pieces or builds an atlas.
 6. **Export.** Press <kbd>Ctrl</kbd>+<kbd>E</kbd>, choose PNG and 1× for the pack. Pick 8× or 16× for a big preview picture with sharp pixels.
+
+### Place a picture on your drawing
+
+In the editor for computers. The touch version still places a picture straight away. [Open the editor](https://masteraatib.github.io/2D-Artist/tool.html).
+
+1. **Bring the picture in.** Copy an image from a web page, a screenshot or another program and press <kbd>Ctrl</kbd>+<kbd>V</kbd>. You can also press **Paste** in the Layers panel, choose **File › Import image as layer…**, or drop an image file onto the canvas. Something you copied inside the editor with <kbd>Ctrl</kbd>+<kbd>C</kbd> opens the same way. If you drop several files, they wait in line and each one opens after you place or cancel the one before.
+2. **Look at it on the canvas.** The picture appears with a blue frame, and a **Place image** panel opens below the canvas. Nothing is added to your drawing yet. Drag the panel by its title to move it, or press **Hide options** to make it smaller.
+3. **Move, resize and turn it.** Drag the picture to move it. Drag a corner to resize it and keep its shape, or hold <kbd>Shift</kbd> to stretch it freely. Drag a square on an edge to stretch just that side, and hold <kbd>Alt</kbd> to resize from the middle. The round dot above the picture turns it, and <kbd>Shift</kbd> snaps the turn to 15° steps. The arrow keys nudge it 1 pixel, or 10 with <kbd>Shift</kbd>. For exact values, type into X, Y, Width, Height, Scale or Rotate in the panel. **Flip** mirrors it.
+4. **Fit it to the canvas.** **Fit to canvas** shows the whole picture as large as it will go. **Fill canvas** covers the canvas and crops what sticks out. **Stretch** matches both sides exactly, so the shape changes. **Original size** uses one picture pixel for each canvas pixel. **Center** moves it to the middle. The first four also undo any turn or tilt.
+5. **Tilt it.** Open the **Perspective** tab and drag a corner to tilt or skew the picture. A dot on an edge slides that whole edge. **Reset perspective** makes it a plain rectangle again, and moving, resizing and turning still work on the tilted picture.
+6. **Choose smooth or sharp.** **Smooth** blends pixels, which suits photos and shrunk pictures. Switch it off to keep hard pixel edges for pixel art and textures. It turns on by itself when a picture is shrunk, and you can change it at any time.
+7. **Confirm.** Press **✓ Place** or <kbd>Enter</kbd>. The picture becomes one new layer just above the layer you were on, and the part outside the canvas is cropped. One <kbd>Ctrl</kbd>+<kbd>Z</kbd> removes it again. Press **✕ Cancel** or <kbd>Esc</kbd> to throw the picture away. While you place a picture, <kbd>Ctrl</kbd>+<kbd>Z</kbd> and <kbd>Ctrl</kbd>+<kbd>Y</kbd> step through your changes in the panel, and the tools, menus and layers wait.
 
 ### Keyboard shortcuts
 

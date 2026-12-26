@@ -265,6 +265,31 @@ select,.field{background:var(--panel-2);border:1px solid var(--line);border-radi
 .status #stSave.bad{color:var(--danger)}
 .modal .card p:not(.note){margin:6px 0}
 @media (prefers-reduced-motion:reduce){.toast{transition:none}}
+/* place image (move, resize, rotate and tilt a picture before it becomes a layer) */
+#placePanel{left:50%;bottom:12px;transform:translateX(-50%);width:min(700px,calc(100% - 24px));display:flex;flex-direction:column;gap:8px;padding:10px 12px;box-sizing:border-box;max-height:calc(100% - 24px);overflow:auto}
+#placePanel[hidden]{display:none}
+#placePanel .plhead{display:flex;align-items:center;gap:10px}
+#placePanel .ttl{display:flex;flex-direction:column;min-width:0;flex:1 1 auto;cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none}
+#placePanel .ttl b{font-size:13px}
+#placePanel .ttl span{font-size:12px;color:var(--fg-dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#placePanel .acts{display:flex;gap:8px;flex:none}
+#placePanel .plok{min-width:104px;font-size:14px;padding:6px 16px}
+#placePanel .plcancel{padding:6px 12px}
+#placePanel .pltabs{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+#placePanel .plbody{display:flex;flex-direction:column;gap:8px}
+#placePanel .plcols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px 20px;align-items:start}
+#placePanel .plrow{display:grid;grid-template-columns:62px minmax(0,1fr) 62px;gap:6px;align-items:center;margin:3px 0}
+#placePanel .plrow .lbl{color:var(--fg-dim)}
+#placePanel .plfields{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+#placePanel .plf{display:flex;flex-direction:column;gap:2px;font-size:11px;color:var(--fg-dim);min-width:0}
+#placePanel .plnum{width:100%;min-width:0;box-sizing:border-box;background:var(--panel-2);border:1px solid var(--line);border-radius:6px;padding:4px 5px;font-family:var(--mono);font-size:12px;-webkit-user-select:text;user-select:text}
+#placePanel .plfit{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+#placePanel .plchk{display:flex;gap:5px;align-items:center;color:var(--fg-dim);font-size:12px}
+#placePanel .hint{margin:0}
+@media (max-width:760px){#placePanel .plcols{grid-template-columns:minmax(0,1fr)}}
+body.placing #tools,body.placing #side,body.placing .menubar,body.placing #galleryBtn,body.placing #brand,body.placing #panelBtn{pointer-events:none;opacity:.4}
+body.placing .stage .toast{bottom:auto;top:14px}
+#placePanel.min .pltabs,#placePanel.min .plbody,#placePanel.min .plfit,#placePanel.min .hint{display:none}
 </style>
 
 </head>
@@ -323,7 +348,7 @@ select,.field{background:var(--panel-2);border:1px solid var(--line);border-radi
         <button class="btn sm" data-lact="add" title="New layer">+ Add</button>
         <button class="btn sm" data-lact="dup" title="Duplicate this layer (Ctrl+D)">Duplicate</button>
         <button class="btn sm" data-lact="copy" title="Copy the selection, or the whole layer, to the clipboard (Ctrl+C)">Copy</button>
-        <button class="btn sm" data-lact="paste" title="Paste the image on the clipboard as a new layer (Ctrl+V)">Paste</button>
+        <button class="btn sm" data-lact="paste" title="Paste the image on the clipboard. You can move, resize, rotate or tilt it, then press the tick to make it a new layer (Ctrl+V)">Paste</button>
         <button class="btn sm" data-lact="del">Delete</button>
         <button class="btn sm" data-lact="merge">Merge ↓</button>
         <button class="btn sm" data-lact="up" title="Move up">↑</button>
@@ -416,9 +441,11 @@ function el(tag, attrs, ...kids) {
 const doc = { w: 1600, h: 1200, layers: [], active: null };
 const aux = {};
 let seq = 0, live = null, sel = null, compDirty = true, compVer = 0, selVer = 0;
+let place = null;                /* the picture being placed (see "place image" below), or null */
 const BLENDS = [['Normal','source-over'],['Multiply','multiply'],['Screen','screen'],['Overlay','overlay'],['Darken','darken'],['Lighten','lighten'],['Color dodge','color-dodge'],['Color burn','color-burn'],['Hard light','hard-light'],['Soft light','soft-light'],['Difference','difference'],['Exclusion','exclusion'],['Hue','hue'],['Saturation','saturation'],['Color','color'],['Luminosity','luminosity'],['Add','lighter']];
 
 function initAux() {
+  if (place) placeAbort();
   for (const k of ['comp', 'stroke', 'tmp', 'backup']) aux[k] = mk(doc.w, doc.h);
   aux.compCtx = aux.comp.getContext('2d');
   aux.sctx = aux.stroke.getContext('2d');
@@ -449,8 +476,8 @@ function push(entry) {
   undoS.push(entry); if (undoS.length > MAXHIST) undoS.shift();
   redoS.length = 0; changed();
 }
-function undo() { cancelText(); const e = undoS.pop(); if (!e) return; e.undo(); redoS.push(e); changed(); }
-function redo() { cancelText(); const e = redoS.pop(); if (!e) return; e.redo(); undoS.push(e); changed(); }
+function undo() { if (place) { placeStep(-1); return; } cancelText(); const e = undoS.pop(); if (!e) return; e.undo(); redoS.push(e); changed(); }
+function redo() { if (place) { placeStep(1); return; } cancelText(); const e = redoS.pop(); if (!e) return; e.redo(); undoS.push(e); changed(); }
 function changed() {
   compDirty = true; doc.dirty = true;
   if (!doc.layers.includes(doc.active) && doc.active !== doc.selLayer) doc.active = doc.layers[doc.layers.length - 1];
@@ -762,15 +789,17 @@ function buildComposite() {
   c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
   c.clearRect(0, 0, doc.w, doc.h);
   for (const L of doc.layers) {
+    if (place && L === place.before) plInto(c);
     if (!L.visible || L.editing) continue;
     c.globalAlpha = L.opacity; c.globalCompositeOperation = L.blend;
     if (live && L === doc.active) { drawLive(L); c.drawImage(aux.tmp, 0, 0); } else c.drawImage(L.canvas, 0, 0);
   }
+  if (place && !place.before) plInto(c);
   c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
   compDirty = false; compVer++;
 }
 function flatten(bg) {
-  const prev = live; live = null; buildComposite();
+  const prev = live, prevPlace = place; live = null; place = null; buildComposite(); place = prevPlace;
   const out = mk(doc.w, doc.h), o = out.getContext('2d');
   if (bg) { o.fillStyle = bg; o.fillRect(0, 0, doc.w, doc.h); }
   o.drawImage(aux.comp, 0, 0);
@@ -804,7 +833,9 @@ function render() {
   } catch (err) { /* checkerboard is cosmetic */ }
   c.imageSmoothingEnabled = view.z < 1; c.imageSmoothingQuality = 'high';
   c.drawImage(aux.comp, 0, 0);
+  if (place) plGhost(c);
   drawOverlays(c, dpr, m);
+  if (place) plDrawUI(c, dpr);
   $('#zoomVal').textContent = Math.round(view.z * 100) + '%';
   if (textState) styleTextEditor();
 }
@@ -1729,8 +1760,7 @@ const cutSel = () => copySel(true);
 function pasteSel() {
   if (!clipImg) { toast('Nothing copied yet'); return; }
   const b = sel || { x: 0, y: 0 };
-  addLayer('Pasted', (g) => g.drawImage(clipImg, b.x, b.y));
-  setTool('move');
+  beginPlacement(clipImg, 'Pasted', { x: b.x, y: b.y });
 }
 function fillSel() {
   const L = doc.active; if (normalOnly()) return; if (lockedWarn(L)) return;
@@ -1908,14 +1938,486 @@ function newDoc(w, h, bg, name) {
   doc.gdirty = false; doc.gsaved = false; clearTimeout(asTimer); asFirst = 0; /* nothing to store until the drawing is touched or the caller saves it */
   return B;
 }
-function importImageLayer(img, name) {
-  let scale = 1;
-  if (img.width > doc.w || img.height > doc.h) { scale = Math.min(doc.w / img.width, doc.h / img.height); toast('The image is larger than the canvas, so it was scaled to fit'); }
-  const dw = Math.max(1, Math.round(img.width * scale)), dh = Math.max(1, Math.round(img.height * scale));
-  const x = Math.round((doc.w - dw) / 2), y = Math.round((doc.h - dh) / 2);
-  const L = addLayer(name || 'Image', (g) => { g.imageSmoothingEnabled = scale < 1; g.drawImage(img, x, y, dw, dh); });
-  if (L) setTool('move');
+/* ---------- place image: move, resize, rotate and tilt a picture before it becomes a layer ----------
+   Every way of bringing a picture in (Ctrl+V, the Paste button, Import image as layer, drag and drop, the title generator)
+   ends at beginPlacement(). The picture floats over the layer it will sit on, with handles. Nothing in the drawing changes
+   until the tick (or Enter); the cross (or Esc) throws the picture away. After the tick it is one new layer, so one Undo removes it. */
+const placeQueue = [];
+let plView = null, plPos = null;   /* the view before the stage opened; where the panel was dragged to */
+const PL_MIN = 0.01, PL_MAX = 200, DEG = Math.PI / 180, PL_COL = '#2f7bff';
+const plZero = () => [{ x: 0, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 0 }];
+const plFlat = (P) => P.d.every((o) => !o.x && !o.y);
+const plMid = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+const plCorner = [[-1, -1], [1, -1], [1, 1], [-1, 1]];       /* top left, top right, bottom right, bottom left, in the picture's own frame */
+const plEdge = [[0, -1], [1, 0], [0, 1], [-1, 0]];           /* top, right, bottom, left */
+
+/* geometry. The picture sits at centre (cx, cy), scaled by (sx, sy), turned by rot. d holds how far each corner was pulled
+   (in the picture's own pixels), so the tilt survives later moves, resizes and turns. */
+function plToDoc(P, lx, ly) { const c = Math.cos(P.rot), s = Math.sin(P.rot), x = lx * P.sx, y = ly * P.sy; return { x: P.cx + x * c - y * s, y: P.cy + x * s + y * c }; }
+function plFromDoc(P, x, y) { const c = Math.cos(P.rot), s = Math.sin(P.rot), dx = x - P.cx, dy = y - P.cy; return { x: (dx * c + dy * s) / P.sx, y: (-dx * s + dy * c) / P.sy }; }
+const plLocal = (P, i) => ({ x: plCorner[i][0] * P.w / 2 + P.d[i].x, y: plCorner[i][1] * P.h / 2 + P.d[i].y });
+const plQuad = (P) => [0, 1, 2, 3].map((i) => { const l = plLocal(P, i); return plToDoc(P, l.x, l.y); });
+const plFrame = (P) => plCorner.map((k) => plToDoc(P, k[0] * P.w / 2, k[1] * P.h / 2));
+function plBox(Q) {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const q of Q) { x0 = Math.min(x0, q.x); y0 = Math.min(y0, q.y); x1 = Math.max(x1, q.x); y1 = Math.max(y1, q.y); }
+  return { x0, y0, x1, y1 };
 }
+function plConvex(Q) {
+  let sg = 0;
+  for (let i = 0; i < 4; i++) {
+    const a = Q[i], b = Q[(i + 1) % 4], c = Q[(i + 2) % 4], cr = (b.x - a.x) * (c.y - b.y) - (b.y - a.y) * (c.x - b.x);
+    if (Math.abs(cr) < 1e-4) return false;
+    const s = cr > 0 ? 1 : -1; if (sg && s !== sg) return false; sg = s;
+  }
+  return true;
+}
+/* the map from the picture's unit square to the four corners: x = (a u + b v + c) / (g u + h v + 1), y = (d u + e v + f) / (g u + h v + 1) */
+function plHomography(Q) {
+  const [p0, p1, p2, p3] = Q;
+  const dx1 = p1.x - p2.x, dx2 = p3.x - p2.x, dx3 = p0.x - p1.x + p2.x - p3.x, dy1 = p1.y - p2.y, dy2 = p3.y - p2.y, dy3 = p0.y - p1.y + p2.y - p3.y;
+  let g = 0, h = 0, affine = true;
+  if (Math.abs(dx3) > 1e-7 || Math.abs(dy3) > 1e-7) {
+    const den = dx1 * dy2 - dx2 * dy1; if (Math.abs(den) < 1e-12) return null;
+    g = (dx3 * dy2 - dx2 * dy3) / den; h = (dx1 * dy3 - dx3 * dy1) / den; affine = false;
+  }
+  return { a: p1.x - p0.x + g * p1.x, b: p3.x - p0.x + h * p3.x, c: p0.x, d: p1.y - p0.y + g * p1.y, e: p3.y - p0.y + h * p3.y, f: p0.y, g, h, affine };
+}
+const plLen = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+/* how many canvas pixels one picture pixel becomes at its smallest (below 1 means the picture shrinks) */
+const plRatio = (P, Q) => Math.max(1e-4, Math.min(plLen(Q[0], Q[1]) / P.w, plLen(Q[3], Q[2]) / P.w, plLen(Q[0], Q[3]) / P.h, plLen(Q[1], Q[2]) / P.h));
+const plLevel = (P, Q) => (P.smooth ? clamp(Math.floor(-Math.log2(Math.min(1, plRatio(P, Q)))), 0, 14) : 0);
+/* smaller copies of the picture (half size each step) so a big photo shrunk to fit stays smooth instead of speckled */
+function plMip(P, k) {
+  if (P.mips[k]) return P.mips[k];
+  let m;
+  if (k === 0) {
+    let c = P.src;
+    if (!(c instanceof HTMLCanvasElement)) { c = mk(P.w, P.h); c.getContext('2d').drawImage(P.src, 0, 0); }
+    m = { canvas: c, w: P.w, h: P.h, data: null };
+  } else {
+    const p = plMip(P, k - 1), w = Math.max(1, Math.ceil(p.w / 2)), h = Math.max(1, Math.ceil(p.h / 2)), c = mk(w, h), g = c.getContext('2d');
+    g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(p.canvas, 0, 0, w, h);
+    m = { canvas: c, w, h, data: null };
+  }
+  return (P.mips[k] = m);
+}
+
+/* drawing the picture into any context, in canvas coordinates (the quick way, used for the live preview and for flat moves, resizes and turns) */
+function plTriangle(ctx, img, s0, s1, s2, d0, d1, d2, grow) {
+  const det = (s1.x - s0.x) * (s2.y - s0.y) - (s2.x - s0.x) * (s1.y - s0.y); if (!det) return;
+  const a = ((d1.x - d0.x) * (s2.y - s0.y) - (d2.x - d0.x) * (s1.y - s0.y)) / det, c = ((d2.x - d0.x) * (s1.x - s0.x) - (d1.x - d0.x) * (s2.x - s0.x)) / det;
+  const b = ((d1.y - d0.y) * (s2.y - s0.y) - (d2.y - d0.y) * (s1.y - s0.y)) / det, d = ((d2.y - d0.y) * (s1.x - s0.x) - (d1.y - d0.y) * (s2.x - s0.x)) / det;
+  const e = d0.x - a * s0.x - c * s0.y, f = d0.y - b * s0.x - d * s0.y;
+  const cx = (d0.x + d1.x + d2.x) / 3, cy = (d0.y + d1.y + d2.y) / 3, out = (q) => { const l = Math.hypot(q.x - cx, q.y - cy) || 1, k = (l + grow) / l; return { x: cx + (q.x - cx) * k, y: cy + (q.y - cy) * k }; };
+  const o0 = out(d0), o1 = out(d1), o2 = out(d2), x0 = Math.min(s0.x, s1.x, s2.x), y0 = Math.min(s0.y, s1.y, s2.y), x1 = Math.max(s0.x, s1.x, s2.x), y1 = Math.max(s0.y, s1.y, s2.y);
+  ctx.save(); ctx.beginPath(); ctx.moveTo(o0.x, o0.y); ctx.lineTo(o1.x, o1.y); ctx.lineTo(o2.x, o2.y); ctx.closePath(); ctx.clip();
+  ctx.transform(a, b, c, d, e, f);
+  const sx = Math.max(0, Math.floor(x0 - 1)), sy = Math.max(0, Math.floor(y0 - 1)), sw = Math.min(img.width, Math.ceil(x1 + 1)) - sx, sh = Math.min(img.height, Math.ceil(y1 + 1)) - sy;
+  if (sw > 0 && sh > 0) ctx.drawImage(img, sx, sy, sw, sh, sx, sy, sw, sh);
+  ctx.restore();
+}
+function plPaint(ctx, P) {
+  const Q = plQuad(P), H = plHomography(Q); if (!H || !plConvex(Q)) return;
+  const M = plMip(P, plLevel(P, Q)), t = ctx.getTransform ? ctx.getTransform() : null;
+  ctx.save(); ctx.imageSmoothingEnabled = P.smooth; ctx.imageSmoothingQuality = 'high';
+  if (H.affine) { ctx.transform(H.a / M.w, H.d / M.w, H.b / M.h, H.e / M.h, H.c, H.f); ctx.drawImage(M.canvas, 0, 0); }
+  else {
+    const n = clamp(Math.ceil(Math.max(plLen(Q[0], Q[1]), plLen(Q[1], Q[2]), plLen(Q[2], Q[3]), plLen(Q[3], Q[0])) * (t ? Math.hypot(t.a, t.b) : 1) / 40), 6, 20);
+    const grow = 0.75 / (t ? Math.hypot(t.a, t.b) || 1 : 1), at = (u, v) => { const w = H.g * u + H.h * v + 1; return { x: (H.a * u + H.b * v + H.c) / w, y: (H.d * u + H.e * v + H.f) / w }; };
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+      const u0 = i / n, u1 = (i + 1) / n, v0 = j / n, v1 = (j + 1) / n;
+      const s00 = { x: u0 * M.w, y: v0 * M.h }, s10 = { x: u1 * M.w, y: v0 * M.h }, s11 = { x: u1 * M.w, y: v1 * M.h }, s01 = { x: u0 * M.w, y: v1 * M.h };
+      const d00 = at(u0, v0), d10 = at(u1, v0), d11 = at(u1, v1), d01 = at(u0, v1);
+      plTriangle(ctx, M.canvas, s00, s10, s11, d00, d10, d11, grow); plTriangle(ctx, M.canvas, s00, s11, s01, d00, d11, d01, grow);
+    }
+  }
+  ctx.restore();
+}
+/* the exact way, used when the tick is pressed and the picture is tilted: every canvas pixel looks up where it comes from in the picture */
+function plBakeTilted(g, P, Q, H) {
+  const box = plBox(Q), bx0 = Math.max(0, Math.floor(box.x0) - 1), by0 = Math.max(0, Math.floor(box.y0) - 1), bx1 = Math.min(doc.w, Math.ceil(box.x1) + 1), by1 = Math.min(doc.h, Math.ceil(box.y1) + 1);
+  if (bx1 <= bx0 || by1 <= by0) return;
+  const M = plMip(P, plLevel(P, Q)); if (!M.data) M.data = M.canvas.getContext('2d').getImageData(0, 0, M.w, M.h).data;
+  const m0 = H.a, m1 = H.b, m2 = H.c, m3 = H.d, m4 = H.e, m5 = H.f, m6 = H.g, m7 = H.h, m8 = 1;
+  const i00 = m4 * m8 - m5 * m7, i01 = m2 * m7 - m1 * m8, i02 = m1 * m5 - m2 * m4, i10 = m5 * m6 - m3 * m8, i11 = m0 * m8 - m2 * m6, i12 = m2 * m3 - m0 * m5, i20 = m3 * m7 - m4 * m6, i21 = m1 * m6 - m0 * m7, i22 = m0 * m4 - m1 * m3;
+  const bw = bx1 - bx0, out = g.createImageData(bw, by1 - by0), od = out.data, md = M.data, mw = M.w, mh = M.h, smooth = P.smooth;
+  for (let y = by0; y < by1; y++) for (let x = bx0; x < bx1; x++) {
+    const X = x + 0.5, Y = y + 0.5, den = i20 * X + i21 * Y + i22; if (!den) continue;
+    const nu = i00 * X + i01 * Y + i02, nv = i10 * X + i11 * Y + i12, u = nu / den, v = nv / den;
+    let cov = 1;
+    if (smooth) {                                  /* soft edge: how far inside the picture this pixel is, in canvas pixels */
+      const d2 = den * den, du = Math.min(u, 1 - u) / (Math.hypot(i00 * den - nu * i20, i01 * den - nu * i21) / d2 || 1), dv = Math.min(v, 1 - v) / (Math.hypot(i10 * den - nv * i20, i11 * den - nv * i21) / d2 || 1), dd = Math.min(du, dv);
+      if (dd <= -0.5) continue; if (dd < 0.5) cov = dd + 0.5;
+    } else if (u < 0 || u >= 1 || v < 0 || v >= 1) continue;
+    const o = ((y - by0) * bw + (x - bx0)) * 4;
+    if (!smooth) {
+      const k = (Math.min(mh - 1, Math.floor(v * mh)) * mw + Math.min(mw - 1, Math.floor(u * mw))) * 4;
+      od[o] = md[k]; od[o + 1] = md[k + 1]; od[o + 2] = md[k + 2]; od[o + 3] = md[k + 3]; continue;
+    }
+    const fu = clamp(u, 0, 1) * mw - 0.5, fv = clamp(v, 0, 1) * mh - 0.5, xa = Math.floor(fu), ya = Math.floor(fv), tx = fu - xa, ty = fv - ya;
+    const xl = clamp(xa, 0, mw - 1), xr = clamp(xa + 1, 0, mw - 1), yt = clamp(ya, 0, mh - 1), yb = clamp(ya + 1, 0, mh - 1);
+    const k0 = (yt * mw + xl) * 4, k1 = (yt * mw + xr) * 4, k2 = (yb * mw + xl) * 4, k3 = (yb * mw + xr) * 4;
+    const w0 = (1 - tx) * (1 - ty) * md[k0 + 3], w1 = tx * (1 - ty) * md[k1 + 3], w2 = (1 - tx) * ty * md[k2 + 3], w3 = tx * ty * md[k3 + 3], wa = w0 + w1 + w2 + w3;
+    if (wa <= 0) continue;
+    od[o] = (md[k0] * w0 + md[k1] * w1 + md[k2] * w2 + md[k3] * w3) / wa; od[o + 1] = (md[k0 + 1] * w0 + md[k1 + 1] * w1 + md[k2 + 1] * w2 + md[k3 + 1] * w3) / wa;
+    od[o + 2] = (md[k0 + 2] * w0 + md[k1 + 2] * w1 + md[k2 + 2] * w2 + md[k3 + 2] * w3) / wa; od[o + 3] = wa * cov;
+  }
+  g.putImageData(out, bx0, by0);
+}
+function plBake(g, P) {
+  const Q = plQuad(P), H = plHomography(Q);
+  if (H.affine) plPaint(g, P); else plBakeTilted(g, P, Q, H);
+}
+
+/* the stage: state, history, and how a picture arrives */
+const plSnap = (P) => ({ cx: P.cx, cy: P.cy, sx: P.sx, sy: P.sy, rot: P.rot, d: P.d.map((o) => ({ x: o.x, y: o.y })), smooth: P.smooth, auto: P.auto });
+const plPut = (P, s) => { P.cx = s.cx; P.cy = s.cy; P.sx = s.sx; P.sy = s.sy; P.rot = s.rot; P.d = s.d.map((o) => ({ x: o.x, y: o.y })); P.smooth = s.smooth; P.auto = s.auto; };
+function plPush(P) {
+  const s = plSnap(P), last = P.hist[P.hi];
+  if (last && JSON.stringify(last) === JSON.stringify(s)) return;
+  P.hist.length = P.hi + 1; P.hist.push(s); if (P.hist.length > 80) P.hist.shift(); P.hi = P.hist.length - 1; plUndoBtns();
+}
+function plUndoBtns() {
+  const P = place;
+  $('#undoBtn').disabled = P ? P.hi <= 0 : !undoS.length; $('#redoBtn').disabled = P ? P.hi >= P.hist.length - 1 : !redoS.length;
+}
+function placeStep(dir) {
+  const P = place; if (!P) return;
+  const i = P.hi + dir; if (i < 0 || i >= P.hist.length) return;
+  P.hi = i; plPut(P, P.hist[i]); plChanged(true);
+}
+/* pictures that stay at their own size and are not turned are kept on whole canvas pixels, so pixel art stays crisp */
+function plSnapSharp(P) {
+  if (P.smooth || P.rot || !plFlat(P)) return;
+  P.cx = Math.round(P.cx - Math.abs(P.sx) * P.w / 2) + Math.abs(P.sx) * P.w / 2; P.cy = Math.round(P.cy - Math.abs(P.sy) * P.h / 2) + Math.abs(P.sy) * P.h / 2;
+}
+function plChanged(keepFields) {
+  const P = place; if (!P) return;
+  if (P.auto) P.smooth = Math.min(Math.abs(P.sx), Math.abs(P.sy)) < 1;
+  compDirty = true; requestRender(); plSync(keepFields); plUndoBtns();
+}
+const plInsertAt = () => { const prev = doc.active; return prev && prev.isSel ? doc.layers.length : doc.layers.indexOf(prev) + 1; };
+function beginPlacement(img, name, at) {
+  if (place) { placeQueue.push([img, name, at]); toast('Added to the queue. It opens after this picture.'); plSync(true); return; }
+  const w = img.width, h = img.height;
+  if (!(w > 0 && h > 0)) { toast('That picture is empty'); return; }
+  if (w * h > 64e6) { toast('That picture is too large to place (over 64 megapixels)'); return; }
+  if (doc.layers.length >= MAXLAYERS) { toast('Layer limit reached (' + MAXLAYERS + ')'); return; }
+  commitText(); hover.in = false;
+  let k = 1, x = at ? at.x : 0, y = at ? at.y : 0;
+  if (!at) {
+    k = Math.min(1, doc.w / w, doc.h / h); x = (doc.w - w * k) / 2; y = (doc.h - h * k) / 2;
+    if (k < 1) toast('Scaled down to fit the canvas. Use the buttons below to change it.');
+  }
+  const P = place = { src: img, name: name || 'Image', w, h, cx: x + w * k / 2, cy: y + h * k / 2, sx: k, sy: k, rot: 0, d: plZero(), smooth: k < 1, auto: true, keep: true, tab: 'move', mips: [], hist: [], hi: -1, drag: null, before: doc.layers[plInsertAt()] || null };
+  plSnapSharp(P); P.init = plSnap(P); plPush(P);
+  document.body.classList.add('placing'); placePanel.hidden = false;
+  plTabSet('move'); plPlacePanel(); plFitAbove(); plChanged();
+}
+function plEnd() {
+  if (plView) { Object.assign(view, plView); plView = null; }
+  place = null; placePanel.hidden = true; document.body.classList.remove('placing');
+  compDirty = true; updateCursor(); plUndoBtns(); requestRender();
+}
+/* show the whole canvas in the space above the panel, so the handles are not hidden behind it; the view goes back to how it was afterwards */
+function plFitAbove() {
+  plView = { z: view.z, ang: view.ang, flip: view.flip, e: view.e, f: view.f };
+  if (plPos) return;
+  const vw = stage.clientWidth, vh = Math.max(160, stage.clientHeight - placePanel.offsetHeight - 24);
+  view.ang = 0; view.z = clamp(Math.min((vw - 40) / doc.w, (vh - 40) / doc.h), 0.05, 8); anchorView({ x: doc.w / 2, y: doc.h / 2 }, vw / 2, vh / 2);
+}
+function plPlacePanel() {
+  if (!plPos) return;
+  const s = stage.getBoundingClientRect();
+  placePanel.style.left = clamp(plPos.x, 0, Math.max(0, s.width - 120)) + 'px'; placePanel.style.top = clamp(plPos.y, 0, Math.max(0, s.height - 40)) + 'px'; placePanel.style.bottom = 'auto'; placePanel.style.transform = 'none';
+}
+function plNext() { const n = placeQueue.shift(); if (n) setTimeout(() => beginPlacement(n[0], n[1], n[2]), 0); }
+function placeCommit() {
+  const P = place; if (!P) return;
+  const Q = plQuad(P), H = plHomography(Q), b = plBox(Q);
+  if (!H || !plConvex(Q)) { toast('The picture is squashed flat. Press Reset perspective first.'); return; }
+  if (b.x1 <= 0 || b.y1 <= 0 || b.x0 >= doc.w || b.y0 >= doc.h) { toast('The picture is completely outside the canvas. Move it onto the canvas first.'); return; }
+  const L = addLayer(P.name, (g) => plBake(g, P)), cropped = b.x0 < -1 || b.y0 < -1 || b.x1 > doc.w + 1 || b.y1 > doc.h + 1;
+  plEnd();
+  if (L && cropped) toast('Placed. The part outside the canvas was cropped.');
+  plNext();
+}
+function placeCancel() { if (!place) return; plEnd(); toast('Cancelled. Nothing was added.'); plNext(); }
+function placeAbort() { plView = null; place = null; placeQueue.length = 0; placePanel.hidden = true; document.body.classList.remove('placing'); }   /* the drawing is being replaced */
+
+/* the numbers, the size buttons and the panel */
+const plUI = {};
+function plBounds() { return plBox(plQuad(place)); }
+function plSetScale(v) {
+  const P = place, f = clamp((v / 100) / Math.abs(P.sx), Math.max(PL_MIN / Math.abs(P.sx), PL_MIN / Math.abs(P.sy)), Math.min(PL_MAX / Math.abs(P.sx), PL_MAX / Math.abs(P.sy)));
+  P.sx *= f; P.sy *= f; plSnapSharp(P);
+}
+function plSetSize(axis, v) {
+  const P = place, cur = axis === 'x' ? Math.abs(P.sx) * P.w : Math.abs(P.sy) * P.h; if (!(v > 0) || !cur) return;
+  const f = clamp(v / cur, PL_MIN / Math.abs(axis === 'x' ? P.sx : P.sy), PL_MAX / Math.abs(axis === 'x' ? P.sx : P.sy));
+  if (axis === 'x' || P.keep) P.sx *= f; if (axis === 'y' || P.keep) P.sy *= f; plSnapSharp(P);
+}
+function plPreset(kind) {
+  const P = place; if (!P) return;
+  const fx = P.sx < 0 ? -1 : 1, fy = P.sy < 0 ? -1 : 1; let ax, ay;
+  if (kind === 'fit') ax = ay = Math.min(doc.w / P.w, doc.h / P.h);
+  else if (kind === 'fill') ax = ay = Math.max(doc.w / P.w, doc.h / P.h);
+  else if (kind === 'stretch') { ax = doc.w / P.w; ay = doc.h / P.h; }
+  else ax = ay = 1;
+  P.rot = 0; P.d = plZero(); P.sx = fx * clamp(ax, PL_MIN, PL_MAX); P.sy = fy * clamp(ay, PL_MIN, PL_MAX); P.cx = doc.w / 2; P.cy = doc.h / 2;
+  if (P.auto) P.smooth = Math.min(Math.abs(P.sx), Math.abs(P.sy)) < 1;
+  plSnapSharp(P); plChanged(); plPush(P);
+}
+function plCenter() {
+  const P = place; if (!P) return; const b = plBounds();
+  P.cx += doc.w / 2 - (b.x0 + b.x1) / 2; P.cy += doc.h / 2 - (b.y0 + b.y1) / 2; plSnapSharp(P); plChanged(); plPush(P);
+}
+function plFlip(axis) { const P = place; if (!P) return; if (axis === 'x') P.sx = -P.sx; else P.sy = -P.sy; P.rot = -P.rot; plChanged(); plPush(P); }
+function plReset() { const P = place; if (!P) return; plPut(P, P.init); plChanged(); plPush(P); }
+function plResetTilt() { const P = place; if (!P) return; P.d = plZero(); plSnapSharp(P); plChanged(); plPush(P); }
+function plTabSet(t) {
+  const P = place; if (P) P.tab = t;
+  plUI.tabMove.classList.toggle('on', t === 'move'); plUI.tabPersp.classList.toggle('on', t === 'persp');
+  plUI.bodyMove.hidden = t !== 'move'; plUI.bodyPersp.hidden = t !== 'persp';
+  plUI.hint.textContent = t === 'move'
+    ? 'Drag the picture to move it. Drag a corner to resize, or the dot above it to turn it. Arrow keys nudge by 1 pixel.'
+    : 'Drag a corner to tilt or skew the picture. Drag a dot on an edge to slide that whole edge.';
+  requestRender();
+}
+function plSync(keepFields) {
+  const P = place; if (!P) return;
+  const b = plBounds(), rd = Math.round(((P.rot / DEG + 540) % 360) - 180);
+  const put = (inp, v) => { if (keepFields && document.activeElement === inp) return; inp.value = +v.toFixed(1); };
+  put(plUI.x, b.x0); put(plUI.y, b.y0); put(plUI.w, Math.abs(P.sx) * P.w); put(plUI.h, Math.abs(P.sy) * P.h);
+  put(plUI.scaleN, Math.abs(P.sx) * 100); put(plUI.rotN, ((P.rot / DEG + 540) % 360) - 180);
+  plUI.scaleR.value = clamp(Math.round(Math.abs(P.sx) * 100), 1, 400); plUI.rotR.value = rd;
+  plUI.keep.checked = P.keep; plUI.smooth.checked = P.smooth;
+  plUI.name.textContent = P.name + ' · ' + P.w + '×' + P.h + ' px' + (placeQueue.length ? ' · ' + placeQueue.length + ' more waiting' : '');
+}
+const placePanel = el('div', { class: 'float', id: 'placePanel', hidden: true, role: 'group', 'aria-label': 'Place image' });
+(function buildPlacePanel() {
+  const blur = (e) => { if (e && e.detail) e.currentTarget.blur(); };
+  const btn = (text, title, fn, cls) => el('button', { type: 'button', class: 'btn ' + (cls || 'sm'), text, title, onclick: (e) => { blur(e); fn(); } });
+  const apply = (fn) => () => { if (!place) return; fn(place); plChanged(true); };
+  const numF = (key, label, title, set, step) => {
+    const inp = plUI[key] = el('input', { type: 'number', class: 'plnum', step: step || 'any', 'aria-label': label, title });
+    inp.addEventListener('change', () => { if (!place || inp.value === '' || !isFinite(+inp.value)) { plSync(); return; } set(place, +inp.value); plChanged(); plPush(place); });
+    return inp;
+  };
+  const field = (label, inp) => el('label', { class: 'plf' }, el('span', { text: label }), inp);
+  plUI.name = el('span');
+  plUI.tabMove = el('button', { type: 'button', class: 'chip on', text: 'Move, scale, rotate', onclick: (e) => { blur(e); plTabSet('move'); } });
+  plUI.tabPersp = el('button', { type: 'button', class: 'chip', text: 'Perspective', onclick: (e) => { blur(e); plTabSet('persp'); } });
+  const sc = plUI.scaleR = el('input', { type: 'range', min: 1, max: 400, step: 1, value: 100, 'aria-label': 'Scale' });
+  const ro = plUI.rotR = el('input', { type: 'range', min: -180, max: 180, step: 1, value: 0, 'aria-label': 'Rotation' });
+  sc.addEventListener('input', apply((P) => plSetScale(+sc.value))); sc.addEventListener('change', () => place && plPush(place));
+  ro.addEventListener('input', apply((P) => { P.rot = +ro.value * DEG; plSnapSharp(P); })); ro.addEventListener('change', () => place && plPush(place));
+  const scaleN = numF('scaleN', 'Scale in percent', 'Scale in percent', (P, v) => plSetScale(clamp(v, 1, PL_MAX * 100)), 1);
+  const rotN = numF('rotN', 'Rotation in degrees', 'Rotation in degrees', (P, v) => { P.rot = v * DEG; plSnapSharp(P); }, 1);
+  plUI.keep = el('input', { type: 'checkbox', checked: true, onchange: () => { if (place) place.keep = plUI.keep.checked; } });
+  plUI.smooth = el('input', { type: 'checkbox', onchange: () => { if (!place) return; place.auto = false; place.smooth = plUI.smooth.checked; plSnapSharp(place); plChanged(true); plPush(place); } });
+  plUI.hint = el('div', { class: 'hint' });
+  plUI.bodyMove = el('div', { class: 'plbody' },
+    el('div', { class: 'plcols' },
+      el('div', null,
+        el('div', { class: 'plrow' }, el('span', { class: 'lbl', text: 'Scale %' }), stepper(sc), scaleN),
+        el('div', { class: 'plrow' }, el('span', { class: 'lbl', text: 'Rotate °' }), stepper(ro), rotN)),
+      el('div', { class: 'plfields' },
+        field('X', numF('x', 'Left edge (X)', 'Left edge, in canvas pixels', (P, v) => { P.cx += v - plBounds().x0; }, 1)),
+        field('Y', numF('y', 'Top edge (Y)', 'Top edge, in canvas pixels', (P, v) => { P.cy += v - plBounds().y0; }, 1)),
+        field('Width', numF('w', 'Width', 'Width in canvas pixels, before any turn', (P, v) => plSetSize('x', v), 1)),
+        field('Height', numF('h', 'Height', 'Height in canvas pixels, before any turn', (P, v) => plSetSize('y', v), 1)))),
+    el('div', { class: 'plfit' },
+      el('label', { class: 'plchk', title: 'On: Width and Height change together, and corner handles keep the shape (hold Shift to switch for one drag)' }, plUI.keep, ' Keep proportions'),
+      btn('⇆ Flip', 'Flip left to right', () => plFlip('x')), btn('⇅ Flip', 'Flip top to bottom', () => plFlip('y'))));
+  plUI.bodyPersp = el('div', { class: 'plbody', hidden: true }, el('div', { class: 'plfit' }, btn('Reset perspective', 'Make the picture a plain rectangle again', plResetTilt), el('span', { class: 'hint', style: 'margin:0', text: 'Move, scale and rotate still work on the tilted picture.' })));
+  plUI.min = el('button', { type: 'button', class: 'btn sm', text: 'Hide options', title: 'Collapse the panel so it covers less of the canvas', onclick: (e) => { blur(e); const m = placePanel.classList.toggle('min'); plUI.min.textContent = m ? 'Show options' : 'Hide options'; } });
+  const head = el('div', { class: 'plhead' },
+      el('div', { class: 'ttl', title: 'Drag here to move this panel' }, el('b', { text: 'Place image' }), plUI.name),
+      el('div', { class: 'acts' }, plUI.min,
+        el('button', { type: 'button', class: 'btn plcancel', text: '✕ Cancel', title: 'Throw the picture away (Esc)', onclick: placeCancel }),
+        el('button', { type: 'button', class: 'btn primary plok', text: '✓ Place', title: 'Put the picture on a new layer (Enter)', 'aria-label': 'Place the picture on a new layer', onclick: placeCommit })));
+  placePanel.append(head,
+    el('div', { class: 'pltabs' }, plUI.tabMove, plUI.tabPersp, el('span', { class: 'grow' }), btn('Reset', 'Go back to how the picture first appeared', plReset)),
+    plUI.bodyMove, plUI.bodyPersp,
+    el('div', { class: 'plfit' },
+      btn('Fit to canvas', 'Whole picture visible, centred, as large as fits. Turn and tilt are reset.', () => plPreset('fit')),
+      btn('Fill canvas', 'Cover the whole canvas, centred. Parts that stick out are cropped. Turn and tilt are reset.', () => plPreset('fill')),
+      btn('Stretch', 'Match the canvas width and height exactly. The shape changes. Turn and tilt are reset.', () => plPreset('stretch')),
+      btn('Original size', 'One picture pixel per canvas pixel, centred. Turn and tilt are reset.', () => plPreset('orig')),
+      btn('Center', 'Move the picture to the middle of the canvas', plCenter),
+      el('label', { class: 'plchk', title: 'On: blends pixels, best for photos and shrunk pictures. Off: keeps hard pixel edges, best for pixel art and textures.' }, plUI.smooth, ' Smooth')),
+    plUI.hint);
+  head.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0 || e.target.closest('button')) return;
+    const r = placePanel.getBoundingClientRect(), s = stage.getBoundingClientRect(), ox = e.clientX - r.left, oy = e.clientY - r.top;
+    e.preventDefault(); try { head.setPointerCapture(e.pointerId); } catch (err) { /* not needed everywhere */ }
+    const mv = (ev) => { plPos = { x: ev.clientX - s.left - ox, y: ev.clientY - s.top - oy }; plPlacePanel(); };
+    const up = () => { head.removeEventListener('pointermove', mv); head.removeEventListener('pointerup', up); head.removeEventListener('pointercancel', up); };
+    head.addEventListener('pointermove', mv); head.addEventListener('pointerup', up); head.addEventListener('pointercancel', up);
+  });
+  stage.append(placePanel);
+})();
+
+/* handles on the canvas */
+function d2s(q) { const m = vm(); return { x: m.a * q.x + m.c * q.y + m.e, y: m.b * q.x + m.d * q.y + m.f }; }
+function plHandles(P) {
+  const persp = P.tab === 'persp', F = (persp ? plQuad(P) : plFrame(P)).map(d2s), E = [0, 1, 2, 3].map((i) => plMid(F[i], F[(i + 1) % 4]));
+  let rot = null;
+  if (!persp) {
+    const C = { x: (F[0].x + F[1].x + F[2].x + F[3].x) / 4, y: (F[0].y + F[1].y + F[2].y + F[3].y) / 4 }, dx = E[0].x - C.x, dy = E[0].y - C.y, l = Math.hypot(dx, dy) || 1;
+    rot = { x: E[0].x + dx / l * 32, y: E[0].y + dy / l * 32 };
+  }
+  return { F, E, rot, Q: plQuad(P).map(d2s) };
+}
+function plInPoly(x, y, S) {
+  let ins = false;
+  for (let i = 0, j = S.length - 1; i < S.length; j = i++) if ((S[i].y > y) !== (S[j].y > y) && x < (S[j].x - S[i].x) * (y - S[i].y) / (S[j].y - S[i].y) + S[i].x) ins = !ins;
+  return ins;
+}
+function plHit(P, x, y) {
+  const H = plHandles(P), near = (q, r) => Math.hypot(q.x - x, q.y - y) <= r;
+  if (H.rot && near(H.rot, 13)) return { kind: 'rot' };
+  for (let i = 0; i < 4; i++) if (near(H.F[i], 12)) return { kind: 'corner', i };
+  for (let i = 0; i < 4; i++) if (near(H.E[i], 11)) return { kind: 'edge', i };
+  if (plInPoly(x, y, H.Q) || (P.tab === 'move' && plInPoly(x, y, H.F))) return { kind: 'body' };
+  return { kind: null };
+}
+function plGhost(c) {            /* the part of the picture that sticks out past the canvas, drawn faintly so you can see where it is */
+  c.save(); c.beginPath(); c.rect(-1e5, -1e5, 2e5, 2e5); c.rect(0, 0, doc.w, doc.h); c.clip('evenodd'); c.globalAlpha = 0.4; plPaint(c, place); c.restore();
+}
+function plDrawUI(c, dpr) {
+  const P = place, H = plHandles(P), persp = P.tab === 'persp';
+  c.save(); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.lineJoin = 'round';
+  const poly = (S) => { c.beginPath(); S.forEach((q, i) => (i ? c.lineTo(q.x, q.y) : c.moveTo(q.x, q.y))); c.closePath(); };
+  poly(H.Q); c.lineWidth = 3.5; c.strokeStyle = 'rgba(0,0,0,.5)'; c.stroke(); c.lineWidth = 1.5; c.strokeStyle = PL_COL; c.stroke();
+  if (!persp && !plFlat(P)) { c.setLineDash([5, 4]); poly(H.F); c.lineWidth = 1; c.strokeStyle = 'rgba(255,255,255,.85)'; c.stroke(); c.setLineDash([]); }
+  const dot = (q, r, shape) => {
+    c.beginPath();
+    if (shape === 'sq') c.rect(q.x - r, q.y - r, r * 2, r * 2);
+    else if (shape === 'dia') { c.moveTo(q.x, q.y - r - 1); c.lineTo(q.x + r + 1, q.y); c.lineTo(q.x, q.y + r + 1); c.lineTo(q.x - r - 1, q.y); c.closePath(); }
+    else c.arc(q.x, q.y, r, 0, TAU);
+    c.fillStyle = '#fff'; c.fill(); c.lineWidth = 2; c.strokeStyle = PL_COL; c.stroke();
+  };
+  if (H.rot) {
+    c.beginPath(); c.moveTo(H.E[0].x, H.E[0].y); c.lineTo(H.rot.x, H.rot.y); c.lineWidth = 3.5; c.strokeStyle = 'rgba(0,0,0,.5)'; c.stroke(); c.lineWidth = 1.5; c.strokeStyle = PL_COL; c.stroke();
+    dot(H.rot, 9, 'circ'); c.beginPath(); c.arc(H.rot.x, H.rot.y, 4, -2.4, 1.6); c.lineWidth = 1.6; c.strokeStyle = PL_COL; c.stroke();
+    c.beginPath(); c.moveTo(H.rot.x + 1.5, H.rot.y + 6.5); c.lineTo(H.rot.x + 5.5, H.rot.y + 3.5); c.lineTo(H.rot.x + 1, H.rot.y + 2); c.closePath(); c.fillStyle = PL_COL; c.fill();
+  }
+  H.E.forEach((q) => dot(q, 5, persp ? 'dia' : 'sq')); H.F.forEach((q) => dot(q, 7, persp ? 'circ' : 'sq'));
+  c.restore();
+}
+/* mouse and pen on the picture */
+function plCursor(hit, P) {
+  if (!hit || !hit.kind) return 'grab';
+  if (hit.kind === 'body') return 'move';
+  if (hit.kind === 'rot') return 'crosshair';
+  if (P.tab === 'persp') return 'pointer';
+  const H = plHandles(P), C = { x: (H.F[0].x + H.F[2].x) / 2, y: (H.F[0].y + H.F[2].y) / 2 }, q = hit.kind === 'corner' ? H.F[hit.i] : H.E[hit.i];
+  const a = ((Math.atan2(q.y - C.y, q.x - C.x) / Math.PI * 4) % 4 + 4) % 4, b = Math.round(a) % 4;
+  return ['ew-resize', 'nwse-resize', 'ns-resize', 'nesw-resize'][b];
+}
+function plPointer(e) { const r = cv.getBoundingClientRect(), sx = e.clientX - r.left, sy = e.clientY - r.top; return { sx, sy, p: toDoc(sx, sy) }; }
+function plDown(e) {
+  const P = place; if (!P || e.target !== cv) return;
+  if (e.button === 1 || spaceDown || tool === 'hand') return;                /* panning the view works as always */
+  e.stopPropagation(); e.preventDefault();
+  if (e.button !== 0) return;
+  if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
+  const q = plPointer(e), hit = plHit(P, q.sx, q.sy);
+  try { cv.setPointerCapture(e.pointerId); } catch (err) { /* the pointer is already gone */ }
+  P.drag = { id: e.pointerId, kind: hit.kind || 'pan', i: hit.i, sx: q.sx, sy: q.sy, p0: q.p, s: plSnap(P), e0: view.e, f0: view.f, moved: false };
+  cv.style.cursor = hit.kind ? plCursor(hit, P) : 'grabbing';
+}
+function plDrag(P, d, e, q) {
+  const s = d.s, p = q.p, shift = e.shiftKey, alt = e.altKey;
+  if (d.kind === 'pan') { view.e = d.e0 + q.sx - d.sx; view.f = d.f0 + q.sy - d.sy; requestRender(); return; }
+  if (d.kind === 'body') {
+    P.cx = s.cx + p.x - d.p0.x; P.cy = s.cy + p.y - d.p0.y; plSnapSharp(P); return;
+  }
+  if (d.kind === 'rot') {
+    const a0 = Math.atan2(d.p0.y - s.cy, d.p0.x - s.cx), a1 = Math.atan2(p.y - s.cy, p.x - s.cx); let r = s.rot + (a1 - a0);
+    if (shift) r = Math.round(r / (15 * DEG)) * 15 * DEG;
+    P.rot = Math.atan2(Math.sin(r), Math.cos(r)); plSnapSharp(P); return;
+  }
+  const T = { cx: s.cx, cy: s.cy, sx: s.sx, sy: s.sy, rot: s.rot, w: P.w, h: P.h };
+  if (P.tab === 'persp') {
+    const l = plFromDoc(T, p.x, p.y), l0 = plFromDoc(T, d.p0.x, d.p0.y), keepD = P.d; let nd = s.d.map((o) => ({ x: o.x, y: o.y }));
+    if (d.kind === 'corner') { nd[d.i] = { x: l.x - plCorner[d.i][0] * P.w / 2, y: l.y - plCorner[d.i][1] * P.h / 2 }; }
+    else if (d.kind === 'edge') { for (const k of [d.i, (d.i + 1) % 4]) nd[k] = { x: s.d[k].x + l.x - l0.x, y: s.d[k].y + l.y - l0.y }; }
+    const test = { ...P, d: nd }; if (plConvex(plQuad(test))) P.d = nd; else P.d = keepD;
+    return;
+  }
+  /* resizing from a corner or an edge: the opposite corner (or the centre, with Alt) stays where it is */
+  const hw = P.w / 2, hh = P.h / 2, k = d.kind === 'corner' ? plCorner[d.i] : plEdge[d.i], ax = alt ? 0 : -k[0] * hw, ay = alt ? 0 : -k[1] * hh;
+  const A = plToDoc(T, ax, ay), c = Math.cos(s.rot), sn = Math.sin(s.rot), vx = c * (p.x - A.x) + sn * (p.y - A.y), vy = -sn * (p.x - A.x) + c * (p.y - A.y);
+  const Lx = k[0] * hw - ax, Ly = k[1] * hh - ay;
+  let nx = s.sx, ny = s.sy;
+  if (d.kind === 'corner') {
+    if (P.keep !== shift) { const D0x = s.sx * Lx, D0y = s.sy * Ly, f = (vx * D0x + vy * D0y) / (D0x * D0x + D0y * D0y); nx = s.sx * f; ny = s.sy * f; }
+    else { nx = vx / Lx; ny = vy / Ly; }
+  } else if (k[0]) nx = vx / Lx; else ny = vy / Ly;
+  const lim = (v, v0) => (v0 < 0 ? -1 : 1) * clamp(Math.abs(v) || PL_MIN, PL_MIN, PL_MAX);
+  nx = lim(nx, s.sx); ny = lim(ny, s.sy);
+  P.sx = nx; P.sy = ny;
+  if (alt) { P.cx = s.cx; P.cy = s.cy; } else { P.cx = A.x - (c * nx * ax - sn * ny * ay); P.cy = A.y - (sn * nx * ax + c * ny * ay); }
+  plSnapSharp(P);
+}
+function plMove(e) {
+  const P = place; if (!P || drag) return;
+  const d = P.drag;
+  if (e.target !== cv && !(d && d.id === e.pointerId)) return;
+  e.stopPropagation();
+  const q = plPointer(e);
+  $('#stPos').textContent = Math.floor(q.p.x) + ', ' + Math.floor(q.p.y);
+  if (!d) { cv.style.cursor = e.pointerType === 'touch' ? '' : plCursor(plHit(P, q.sx, q.sy), P); return; }
+  if (d.id !== e.pointerId) return;
+  if (!d.moved && Math.hypot(q.sx - d.sx, q.sy - d.sy) < 2) return;
+  d.moved = true; plDrag(P, d, e, q); plChanged(true);
+}
+function plUp(e) {
+  const P = place; if (!P || !P.drag || P.drag.id !== e.pointerId) return;
+  e.stopPropagation(); const d = P.drag; P.drag = null;
+  try { cv.releasePointerCapture(e.pointerId); } catch (err) { /* already released */ }
+  if (d.moved && d.kind !== 'pan') plPush(P);
+  const q = plPointer(e); cv.style.cursor = plCursor(plHit(P, q.sx, q.sy), P);
+}
+stage.addEventListener('pointerdown', plDown, true);
+stage.addEventListener('pointermove', plMove, true);
+stage.addEventListener('pointerup', plUp, true);
+stage.addEventListener('pointercancel', plUp, true);
+cv.addEventListener('pointerleave', () => { if (place && !place.drag) cv.style.cursor = ''; });
+/* the keyboard belongs to the picture while it is being placed */
+document.addEventListener('keydown', (e) => {
+  const P = place; if (!P) return;
+  const t = e.target, tag = t && t.tagName, typing = tag === 'INPUT' && t.type !== 'checkbox' && t.type !== 'range' || tag === 'TEXTAREA' || tag === 'SELECT';
+  const k = e.key, ctrl = e.ctrlKey || e.metaKey, lk = k.length === 1 ? k.toLowerCase() : k;
+  if (tag === 'INPUT' && (t.type === 'range' || t.type === 'checkbox') && (k.startsWith('Arrow') || k === ' ')) return;   /* the slider or box in focus keeps its own keys */
+  if (typing) { if (t.closest('#placePanel')) { e.stopPropagation(); if (k === 'Enter') t.blur(); else if (k === 'Escape') { plSync(); t.blur(); e.preventDefault(); } } return; }
+  const eat = () => { e.preventDefault(); e.stopPropagation(); };
+  if (ctrl) {
+    if (lk === 'z') { eat(); placeStep(e.shiftKey ? 1 : -1); } else if (lk === 'y') { eat(); placeStep(1); }
+    else if ('sioedcxak'.includes(lk) && lk.length === 1) eat();
+    return;
+  }
+  if (e.altKey) return;
+  if (k === 'Enter') { if (tag === 'BUTTON') return; eat(); placeCommit(); return; }
+  if (k === 'Escape') { eat(); placeCancel(); return; }
+  if (k.startsWith('Arrow')) {
+    eat();
+    const n = e.shiftKey ? 10 : 1, v = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[k];
+    const a = toDoc(0, 0), b = toDoc(v[0] * 50, v[1] * 50), dx = b.x - a.x, dy = b.y - a.y;     /* the arrow follows the screen, even when the view is turned or flipped */
+    if (Math.abs(dx) >= Math.abs(dy)) P.cx += Math.sign(dx) * n; else P.cy += Math.sign(dy) * n;
+    plChanged(); plPush(P); return;
+  }
+  if (k === ' ' || k === '+' || k === '=' || k === '-' || k === 'Tab' || k.startsWith('F')) return;
+  if (k.length === 1 || k === 'Delete' || k === 'Backspace') eat();
+}, true);
+
+function plInto(c) { c.save(); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; plPaint(c, place); c.restore(); }
+
+function importImageLayer(img, name) { beginPlacement(img, name); }
 function openImageAsDoc(img, name) {
   let w = img.width, h = img.height;
   if (w > MAXDIM || h > MAXDIM || w * h > MAXPIX) { const k = Math.min(MAXDIM / w, MAXDIM / h, Math.sqrt(MAXPIX / (w * h))); w = Math.floor(w * k); h = Math.floor(h * k); toast('Large image scaled down to ' + w + '×' + h); }
